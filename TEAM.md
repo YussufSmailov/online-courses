@@ -4,7 +4,7 @@ Domain: **Online courses**.
 
 | Member   | Role                 | Owned service        | Owned cross-cutting area |
 |----------|----------------------|----------------------|--------------------------|
-| Yusuf    | B — Integration lead | `enrollment-service` | Kafka topics and event contracts, the enrollment saga and its compensation, dead-letter topics, circuit breaker on the enrollment → course call |
+| Yussuf    | B — Integration lead | `enrollment-service` | Kafka topics and event contracts, the enrollment saga and its compensation, dead-letter topics, circuit breaker on the enrollment → course call |
 | Zhanibek | C — Platform lead    | `course-service`     | Maven parent and `common` (error format), API gateway (routing, CORS, correlation id, aggregated Swagger), Dockerfiles, Docker Compose |
 | Edige    | A — Security lead    | `identity-service`   | JWT issuing and validation, gateway auth filter, roles and ownership rules in all services |
 | Akezhan  | D — Quality lead     | `payment-service`    | Testcontainers example setup, Actuator health groups, Prometheus, log format |
