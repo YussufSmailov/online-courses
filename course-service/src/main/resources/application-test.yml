@@ -1,0 +1,1 @@
+# Used by tests. Testcontainers (@ServiceConnection) supplies the database and Kafka.

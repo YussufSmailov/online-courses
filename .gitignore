@@ -1,0 +1,11 @@
+# Build output
+target/
+
+# Secrets: never commit the real .env
+.env
+
+# IDE and OS
+.idea/
+*.iml
+.vscode/
+.DS_Store

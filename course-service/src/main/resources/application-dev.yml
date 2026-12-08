@@ -1,0 +1,9 @@
+# Local run from the IDE. Start the infrastructure first: docker compose up postgres kafka
+# Set COURSE_DB_PASSWORD in the run configuration (same value as in .env).
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:${POSTGRES_HOST_PORT:5432}/course_db
+    username: course_user
+    password: ${COURSE_DB_PASSWORD}
+  kafka:
+    bootstrap-servers: localhost:29092

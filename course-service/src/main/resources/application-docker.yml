@@ -1,0 +1,8 @@
+# Inside Docker Compose. Every value that differs per machine comes from an environment variable.
+spring:
+  datasource:
+    url: jdbc:postgresql://postgres:5432/course_db
+    username: course_user
+    password: ${COURSE_DB_PASSWORD}
+  kafka:
+    bootstrap-servers: kafka:9092

@@ -1,0 +1,4 @@
+Flyway migrations for payment-service. Never edit a migration that is already in main: add a new one.
+
+- V1__init.sql — tables
+- V2__seed.sql — demo data (a separate migration, as required)

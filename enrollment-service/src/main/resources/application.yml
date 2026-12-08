@@ -1,0 +1,28 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: enrollment-service
+  profiles:
+    default: dev
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # tables are created only by Flyway (db/migration)
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+# Saga switch (Yusuf). false: seat reserved -> ACTIVE. true: seat reserved -> payment step -> ACTIVE/CANCELLED.
+# Bind it to a typed @ConfigurationProperties class and use it for a @ConditionalOnProperty bean.
+enrollment:
+  flow:
+    payment-step-enabled: ${PAYMENT_STEP_ENABLED:false}
