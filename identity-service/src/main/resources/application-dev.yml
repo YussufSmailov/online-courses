@@ -1,0 +1,7 @@
+# Local run from the IDE. Start the infrastructure first: docker compose up postgres kafka
+# Set IDENTITY_DB_PASSWORD in the run configuration (same value as in .env).
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/identity_db
+    username: identity_user
+    password: ${IDENTITY_DB_PASSWORD}

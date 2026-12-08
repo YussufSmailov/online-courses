@@ -1,0 +1,6 @@
+# Inside Docker Compose. Every value that differs per machine comes from an environment variable.
+spring:
+  datasource:
+    url: jdbc:postgresql://postgres:5432/identity_db
+    username: identity_user
+    password: ${IDENTITY_DB_PASSWORD}
