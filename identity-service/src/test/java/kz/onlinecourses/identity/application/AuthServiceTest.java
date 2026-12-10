@@ -111,4 +111,17 @@ class AuthServiceTest {
                 .isInstanceOf(BadCredentialsException.class)
                 .hasMessage("Invalid email or password");
     }
+
+    @Test
+    void loginRejectsBlockedUserEvenWithCorrectPassword() {
+        User user = User.register("student@example.com", passwordEncoder.encode("password123"), "S",
+                Role.STUDENT, NOW);
+        user.block(0);
+        when(users.findByEmail("student@example.com")).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> authService.login("student@example.com", "password123"))
+                .isInstanceOf(BadCredentialsException.class)
+                .hasMessage("Invalid email or password");
+        verify(jwtService, never()).issue(any());
+    }
 }

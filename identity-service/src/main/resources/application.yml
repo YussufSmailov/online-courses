@@ -9,13 +9,21 @@ spring:
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: validate   # tables are created only by Flyway (db/migration)
+      ddl-auto: validate
+  data:
+    web:
+      pageable:
+        max-page-size: 100
 
 security:
   jwt:
     secret: ${JWT_SECRET}
     ttl: 1h
     issuer: online-courses
+
+logging:
+  pattern:
+    level: "%5p [%X{correlationId:-}]"
 
 management:
   endpoints:
@@ -26,3 +34,6 @@ management:
     health:
       probes:
         enabled: true
+      group:
+        readiness:
+          include: readinessState,db

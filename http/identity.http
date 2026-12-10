@@ -1,0 +1,131 @@
+@gateway = http://localhost:8080
+
+### Register a new student
+POST {{gateway}}/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "email": "demo-{{$random.uuid}}@example.com",
+  "password": "Secret123!",
+  "fullName": "Demo User"
+}
+
+> {%
+    client.test("201 Created with Location", () => {
+        client.assert(response.status === 201);
+        client.assert(response.headers.valueOf("Location") !== null);
+        client.assert(response.body.password === undefined);
+    });
+    client.global.set("newUserId", response.body.id);
+    client.global.set("newUserEmail", response.body.email);
+%}
+
+### Register with an invalid body -> 400
+POST {{gateway}}/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "email": "not-an-email",
+  "password": "short",
+  "fullName": ""
+}
+
+### Register an email that is taken -> 409
+POST {{gateway}}/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "email": "student@onlinecourses.kz",
+  "password": "Secret123!",
+  "fullName": "Duplicate"
+}
+
+### Login as the demo student
+POST {{gateway}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "student@onlinecourses.kz",
+  "password": "Student123!"
+}
+
+> {% client.global.set("studentToken", response.body.accessToken); %}
+
+### Login as the demo admin
+POST {{gateway}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@onlinecourses.kz",
+  "password": "Admin123!"
+}
+
+> {% client.global.set("adminToken", response.body.accessToken); %}
+
+### Login with a wrong password -> 401
+POST {{gateway}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "student@onlinecourses.kz",
+  "password": "wrong-password"
+}
+
+### Who am I (student)
+GET {{gateway}}/api/v1/auth/me
+Authorization: Bearer {{studentToken}}
+
+### Who am I without a token -> 401
+GET {{gateway}}/api/v1/auth/me
+
+### Who am I with a forged token -> 401
+GET {{gateway}}/api/v1/auth/me
+Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIzIiwicm9sZXMiOlsiQURNSU4iXSwiaXNzIjoib25saW5lLWNvdXJzZXMiLCJleHAiOjQxMDI0NDQ4MDB9.forged-signature
+
+### List users as admin (filter by role)
+GET {{gateway}}/api/v1/users?role=TEACHER&page=0&size=10
+Authorization: Bearer {{adminToken}}
+
+### List users as student -> 403
+GET {{gateway}}/api/v1/users
+Authorization: Bearer {{studentToken}}
+
+### Get the new user as admin
+GET {{gateway}}/api/v1/users/{{newUserId}}
+Authorization: Bearer {{adminToken}}
+
+### Get someone else's profile as student -> 403
+GET {{gateway}}/api/v1/users/{{newUserId}}
+Authorization: Bearer {{studentToken}}
+
+### Make the new user a teacher (admin)
+PUT {{gateway}}/api/v1/users/{{newUserId}}/roles
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "roles": ["TEACHER"]
+}
+
+### Block the new user (admin) -> 204
+PATCH {{gateway}}/api/v1/users/{{newUserId}}/block
+Authorization: Bearer {{adminToken}}
+
+### The blocked user cannot log in -> 401
+POST {{gateway}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{newUserEmail}}",
+  "password": "Secret123!"
+}
+
+### Block the last admin -> 409 (first read the admin id)
+GET {{gateway}}/api/v1/auth/me
+Authorization: Bearer {{adminToken}}
+
+> {% client.global.set("adminId", response.body.id); %}
+
+###
+PATCH {{gateway}}/api/v1/users/{{adminId}}/block
+Authorization: Bearer {{adminToken}}

@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
+import kz.onlinecourses.common.error.BusinessRuleException;
 
 @Entity
 @Table(name = "users")
@@ -66,6 +67,29 @@ public class User {
         }
     }
 
+    public void changeRoles(Set<Role> newRoles, long activeAdminCount) {
+        if (newRoles == null || newRoles.isEmpty()) {
+            throw new BusinessRuleException("A user must have at least one role");
+        }
+        if (!newRoles.contains(Role.ADMIN)) {
+            requireNotLastActiveAdmin(activeAdminCount, "The last active administrator cannot lose the ADMIN role");
+        }
+        roles.removeIf(userRole -> !newRoles.contains(userRole.getRole()));
+        newRoles.forEach(this::grant);
+    }
+
+    public void block(long activeAdminCount) {
+        if (!enabled) {
+            return;
+        }
+        requireNotLastActiveAdmin(activeAdminCount, "The last active administrator cannot be blocked");
+        enabled = false;
+    }
+
+    public boolean isActiveAdmin() {
+        return enabled && hasRole(Role.ADMIN);
+    }
+
     public boolean hasRole(Role role) {
         return roles.stream().anyMatch(userRole -> userRole.getRole() == role);
     }
@@ -100,6 +124,12 @@ public class User {
 
     public Set<UserRole> getRoles() {
         return Set.copyOf(roles);
+    }
+
+    private void requireNotLastActiveAdmin(long activeAdminCount, String message) {
+        if (isActiveAdmin() && activeAdminCount <= 1) {
+            throw new BusinessRuleException(message);
+        }
     }
 
     private static String requireText(String value, String name) {

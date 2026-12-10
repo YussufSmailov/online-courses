@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
+import java.util.Set;
+import kz.onlinecourses.common.error.BusinessRuleException;
 import org.junit.jupiter.api.Test;
 
 class UserTest {
@@ -35,5 +37,71 @@ class UserTest {
     void registerRejectsBlankEmail() {
         assertThatThrownBy(() -> User.register(" ", "hash", "A", Role.STUDENT, NOW))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void lastActiveAdminCannotBeBlocked() {
+        User admin = User.register("admin@example.com", "hash", "Admin", Role.ADMIN, NOW);
+
+        assertThatThrownBy(() -> admin.block(1))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("The last active administrator cannot be blocked");
+        assertThat(admin.isEnabled()).isTrue();
+    }
+
+    @Test
+    void adminCanBeBlockedWhenAnotherActiveAdminExists() {
+        User admin = User.register("admin@example.com", "hash", "Admin", Role.ADMIN, NOW);
+
+        admin.block(2);
+
+        assertThat(admin.isEnabled()).isFalse();
+        assertThat(admin.isActiveAdmin()).isFalse();
+    }
+
+    @Test
+    void lastActiveAdminCannotLoseAdminRole() {
+        User admin = User.register("admin@example.com", "hash", "Admin", Role.ADMIN, NOW);
+
+        assertThatThrownBy(() -> admin.changeRoles(Set.of(Role.TEACHER), 1))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("The last active administrator cannot lose the ADMIN role");
+        assertThat(admin.getRoleNames()).containsExactly("ADMIN");
+    }
+
+    @Test
+    void lastActiveAdminMayKeepAdminAndGetMoreRoles() {
+        User admin = User.register("admin@example.com", "hash", "Admin", Role.ADMIN, NOW);
+
+        admin.changeRoles(Set.of(Role.ADMIN, Role.TEACHER), 1);
+
+        assertThat(admin.getRoleNames()).containsExactly("ADMIN", "TEACHER");
+    }
+
+    @Test
+    void changeRolesReplacesTheWholeSet() {
+        User user = User.register("a@example.com", "hash", "A", Role.STUDENT, NOW);
+
+        user.changeRoles(Set.of(Role.TEACHER), 0);
+
+        assertThat(user.getRoleNames()).containsExactly("TEACHER");
+    }
+
+    @Test
+    void changeRolesRejectsEmptySet() {
+        User user = User.register("a@example.com", "hash", "A", Role.STUDENT, NOW);
+
+        assertThatThrownBy(() -> user.changeRoles(Set.of(), 0))
+                .isInstanceOf(BusinessRuleException.class);
+    }
+
+    @Test
+    void blockingNonAdminDoesNotDependOnAdminCount() {
+        User user = User.register("a@example.com", "hash", "A", Role.STUDENT, NOW);
+
+        user.block(0);
+        user.block(0);
+
+        assertThat(user.isEnabled()).isFalse();
     }
 }

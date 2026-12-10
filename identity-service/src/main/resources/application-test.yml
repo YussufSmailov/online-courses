@@ -1,1 +1,5 @@
-# Used by tests. Testcontainers (@ServiceConnection) supplies the database.
+spring:
+  jpa:
+    properties:
+      hibernate:
+        generate_statistics: true
