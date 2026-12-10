@@ -84,7 +84,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return handleExceptionInternal(ex, validationProblem(violations), headers, status, request);
     }
 
-    /** Constraints directly on controller parameters failed, e.g. {@code @PathVariable @Positive Long id}. */
+    /**
+     * Constraints directly on controller parameters failed, e.g. {@code @PathVariable @Positive Long id}.
+     *
+     * <p>When a controller method has such a constraint, Spring validates the whole method, and
+     * a failed {@code @Valid @RequestBody} arrives here too (not in handleMethodArgumentNotValid).
+     * Its errors are FieldErrors: report the field ("title", "price.amount"), not the parameter name.
+     */
     @Override
     protected ResponseEntity<Object> handleHandlerMethodValidationException(
             HandlerMethodValidationException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
@@ -92,7 +98,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ex.getParameterValidationResults().forEach(result -> {
             String parameter = result.getMethodParameter().getParameterName();
             for (MessageSourceResolvable error : result.getResolvableErrors()) {
-                violations.add(new FieldViolation(parameter, error.getDefaultMessage()));
+                String field = error instanceof FieldError fieldError ? fieldError.getField() : parameter;
+                violations.add(new FieldViolation(field, error.getDefaultMessage()));
             }
         });
         return handleExceptionInternal(ex, validationProblem(violations), headers, status, request);

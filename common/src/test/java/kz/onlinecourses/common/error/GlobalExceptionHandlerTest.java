@@ -101,6 +101,22 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.errors[?(@.field == 'capacity')]").exists());
     }
 
+    /**
+     * With a constraint on another parameter (@Positive id), Spring validates the whole method
+     * and reports the body through HandlerMethodValidationException: fields must still be named.
+     */
+    @Test
+    void invalidBodyNextToConstrainedParameter_returns400WithFieldNames() throws Exception {
+        mockMvc.perform(post("/test/courses/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"\",\"capacity\":0}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("urn:problem-type:validation-error"))
+                .andExpect(jsonPath("$.errors", hasSize(2)))
+                .andExpect(jsonPath("$.errors[?(@.field == 'title')]").exists())
+                .andExpect(jsonPath("$.errors[?(@.field == 'capacity')]").exists());
+    }
+
     @Test
     void invalidPathVariable_returns400WithParameterName() throws Exception {
         expectProblem(get("/test/positive/-1"), 400, "urn:problem-type:validation-error")
@@ -146,6 +162,11 @@ class GlobalExceptionHandlerTest {
 
         @PostMapping("/test/courses")
         String create(@Valid @RequestBody CourseRequest request) {
+            return "ok";
+        }
+
+        @PostMapping("/test/courses/{id}")
+        String update(@PathVariable @Positive Long id, @Valid @RequestBody CourseRequest request) {
             return "ok";
         }
 
