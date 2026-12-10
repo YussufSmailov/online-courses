@@ -117,11 +117,11 @@ controller; ownership is checked in the application service after the entity is 
 | Endpoint | Role | Ownership |
 |----------|------|-----------|
 | `POST /enrollments` | STUDENT | `studentId = currentUser.id()` |
-| `GET /enrollments/my` | any valid token | only the caller's own enrollments |
-| `GET /enrollments/{id}`, `GET /enrollments/{id}/history` | any valid token | student of the enrollment or ADMIN — check in `EnrollmentService` after loading (today **no check**) |
-| `GET /enrollments` (search all) | ADMIN | — (today open to everyone) |
-| `POST /enrollments/{id}/cancel` | STUDENT, ADMIN | student of the enrollment or ADMIN — `EnrollmentService.requireOwner` |
-| `POST /enrollments/{id}/complete` | STUDENT, ADMIN | student of the enrollment or ADMIN — `EnrollmentService.requireOwner` |
+| `GET /enrollments/my` | STUDENT | only the caller's own enrollments (`currentUser.id()`) |
+| `GET /enrollments/{id}`, `GET /enrollments/{id}/history` | any valid token | student of the enrollment or ADMIN — `EnrollmentService.requireOwnerOrAdmin` after loading |
+| `GET /enrollments` (search all) | ADMIN | — |
+| `POST /enrollments/{id}/cancel` | STUDENT, ADMIN | student of the enrollment or ADMIN — `EnrollmentService.requireOwnerOrAdmin` |
+| `POST /enrollments/{id}/complete` | STUDENT, ADMIN | student of the enrollment or ADMIN — `EnrollmentService.requireOwnerOrAdmin` |
 
 ### payment-service (not implemented yet)
 

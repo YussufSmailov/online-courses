@@ -1,14 +1,19 @@
 package kz.onlinecourses.enrollment.client;
 
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import java.math.BigDecimal;
 import kz.onlinecourses.common.error.NotFoundException;
 import kz.onlinecourses.enrollment.application.CourseCatalog;
 import kz.onlinecourses.enrollment.application.CourseSnapshot;
 import kz.onlinecourses.enrollment.domain.Money;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 /**
  * {@link CourseCatalog} over HTTP: {@code GET /api/v1/courses/{id}} on course-service.
@@ -20,13 +25,14 @@ import org.springframework.web.client.RestClient;
  *
  * <p>Errors:
  * <ul>
- *   <li>404 from course-service -> {@link NotFoundException} (our client gets 404 too);</li>
- *   <li>other 4xx/5xx, timeouts, connection refused -> Spring's RestClientException, for now a 500.
- *       Task #9 wraps this call in a circuit breaker with a 503 fallback.</li>
  * </ul>
  */
 @Component
 class RestCourseCatalog implements CourseCatalog {
+
+    static final String CIRCUIT_BREAKER = "courseService";
+
+    private static final Logger log = LoggerFactory.getLogger(RestCourseCatalog.class);
 
     private final RestClient restClient;
 
@@ -35,6 +41,7 @@ class RestCourseCatalog implements CourseCatalog {
     }
 
     @Override
+    @CircuitBreaker(name = CIRCUIT_BREAKER, fallbackMethod = "catalogUnavailable")
     public CourseSnapshot getCourse(Long courseId) {
         CourseJson course = restClient.get()
                 .uri("/api/v1/courses/{id}", courseId)
@@ -51,6 +58,16 @@ class RestCourseCatalog implements CourseCatalog {
                 course.title(),
                 course.status(),
                 new Money(course.price().amount(), course.price().currency()));
+    }
+
+    private CourseSnapshot catalogUnavailable(Long courseId, RestClientException cause) {
+        log.warn("course-service call failed for course {}: {}", courseId, cause.toString());
+        throw new CourseCatalogUnavailableException(cause);
+    }
+
+    private CourseSnapshot catalogUnavailable(Long courseId, CallNotPermittedException cause) {
+        log.warn("Circuit breaker {} is open, course {} not checked", CIRCUIT_BREAKER, courseId);
+        throw new CourseCatalogUnavailableException(cause);
     }
 
     /** The part of course-service's CourseResponse that we read. Field names must match its JSON. */

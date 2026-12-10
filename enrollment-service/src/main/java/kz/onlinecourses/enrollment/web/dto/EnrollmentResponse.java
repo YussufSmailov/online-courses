@@ -9,6 +9,7 @@ public record EnrollmentResponse(
         Long studentId,
         Long courseId,
         MoneyDto price,
+        String paymentMethod,
         EnrollmentStatus status,
         Instant createdAt) {
 }
