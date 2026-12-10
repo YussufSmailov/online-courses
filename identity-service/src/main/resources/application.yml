@@ -11,6 +11,12 @@ spring:
     hibernate:
       ddl-auto: validate   # tables are created only by Flyway (db/migration)
 
+security:
+  jwt:
+    secret: ${JWT_SECRET}
+    ttl: 1h
+    issuer: online-courses
+
 management:
   endpoints:
     web:

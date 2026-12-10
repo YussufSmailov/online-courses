@@ -1,2 +1,3 @@
 kz.onlinecourses.common.kafka.KafkaErrorHandlingAutoConfiguration
 kz.onlinecourses.common.error.ErrorHandlingAutoConfiguration
+kz.onlinecourses.common.security.JwtSecurityAutoConfiguration
