@@ -26,3 +26,8 @@ management:
 enrollment:
   flow:
     payment-step-enabled: ${PAYMENT_STEP_ENABLED:false}
+  # Synchronous call enrollment -> course (GET /api/v1/courses/{id}). Bound to CourseServiceProperties.
+  course-service:
+    base-url: ${COURSE_SERVICE_URL:http://localhost:8082}
+    connect-timeout: 2s
+    read-timeout: 3s
