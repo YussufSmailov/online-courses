@@ -8,10 +8,12 @@ import kz.onlinecourses.common.error.BusinessRuleException;
 import kz.onlinecourses.common.error.ConflictException;
 import kz.onlinecourses.common.error.ForbiddenOperationException;
 import kz.onlinecourses.common.error.NotFoundException;
+import kz.onlinecourses.common.security.CurrentUser;
 import kz.onlinecourses.enrollment.domain.Enrollment;
 import kz.onlinecourses.enrollment.domain.EnrollmentStatus;
 import kz.onlinecourses.enrollment.domain.EnrollmentStatusHistory;
 import kz.onlinecourses.enrollment.persistence.EnrollmentRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -24,18 +26,25 @@ import org.springframework.transaction.annotation.Transactional;
  * <p>The service loads, checks rules that need other data (duplicates, the course, who is
  * calling) and saves. Status rules themselves are inside {@link Enrollment}.
  *
- * <p>{@code userId} / {@code studentId} is the caller: for now from the X-User-Id header,
- * in task #9 from the JWT.
  */
 @Service
 public class EnrollmentService {
 
+    static final String CANCELLED_BY_USER = "Cancelled by user";
+
     private final EnrollmentRepository enrollments;
     private final CourseCatalog courseCatalog;
+    private final CurrentUser currentUser;
+    private final ApplicationEventPublisher events;
+    private final EnrollmentMetrics metrics;
 
-    public EnrollmentService(EnrollmentRepository enrollments, CourseCatalog courseCatalog) {
+    public EnrollmentService(EnrollmentRepository enrollments, CourseCatalog courseCatalog,
+                             CurrentUser currentUser, ApplicationEventPublisher events, EnrollmentMetrics metrics) {
         this.enrollments = enrollments;
         this.courseCatalog = courseCatalog;
+        this.currentUser = currentUser;
+        this.events = events;
+        this.metrics = metrics;
     }
 
     /**
@@ -49,7 +58,7 @@ public class EnrollmentService {
      * to the read timeout (3 s). Acceptable for this project; task #9 adds the circuit breaker.
      */
     @Transactional
-    public Enrollment enroll(Long studentId, Long courseId) {
+    public Enrollment enroll(Long studentId, Long courseId, String paymentMethod) {
         if (enrollments.existsByStudentIdAndCourseIdAndStatusIn(studentId, courseId, EnrollmentStatus.OPEN)) {
             throw new ConflictException("You already have an open enrollment in course " + courseId);
         }
@@ -57,12 +66,17 @@ public class EnrollmentService {
         if (!course.isPublished()) {
             throw new BusinessRuleException("Course " + courseId + " is not open for enrollment");
         }
-        return enrollments.save(Enrollment.create(studentId, courseId, course.price()));
+        Enrollment enrollment = enrollments.save(Enrollment.create(studentId, courseId, course.price(), paymentMethod));
+        events.publishEvent(EnrollmentEvents.created(enrollment));
+        metrics.enrollmentCreated();
+        return enrollment;
     }
 
     @Transactional(readOnly = true)
     public Enrollment get(Long enrollmentId) {
-        return load(enrollmentId);
+        Enrollment enrollment = load(enrollmentId);
+        requireOwnerOrAdmin(enrollment, "Only the student of the enrollment or an admin can see it");
+        return enrollment;
     }
 
     @Transactional(readOnly = true)
@@ -80,26 +94,30 @@ public class EnrollmentService {
     }
 
     @Transactional
-    public void cancel(Long enrollmentId, String reason, Long userId) {
+    public void cancel(Long enrollmentId, String reason) {
         Enrollment enrollment = load(enrollmentId);
-        requireOwner(enrollment, userId, "Only the student of the enrollment can cancel it");
+        requireOwnerOrAdmin(enrollment, "Only the student of the enrollment or an admin can cancel it");
         enrollment.cancel(reason); // managed entity: Hibernate writes the change at commit
+        events.publishEvent(EnrollmentEvents.cancelled(enrollment, CANCELLED_BY_USER));
+        metrics.enrollmentCancelled(EnrollmentMetrics.CancelReason.USER);
     }
 
     @Transactional
-    public Enrollment complete(Long enrollmentId, Long userId) {
+    public Enrollment complete(Long enrollmentId) {
         Enrollment enrollment = load(enrollmentId);
-        requireOwner(enrollment, userId, "Only the student of the enrollment can complete it");
+        requireOwnerOrAdmin(enrollment, "Only the student of the enrollment or an admin can complete it");
         enrollment.complete();
+        events.publishEvent(EnrollmentEvents.completed(enrollment));
         return enrollment;
     }
 
     /** Oldest entry first. Loaded together with the enrollment in one query. */
     @Transactional(readOnly = true)
     public List<EnrollmentStatusHistory> history(Long enrollmentId) {
-        return enrollments.findWithHistoryById(enrollmentId)
-                .orElseThrow(() -> NotFoundException.of("Enrollment", enrollmentId))
-                .getHistory();
+        Enrollment enrollment = enrollments.findWithHistoryById(enrollmentId)
+                .orElseThrow(() -> NotFoundException.of("Enrollment", enrollmentId));
+        requireOwnerOrAdmin(enrollment, "Only the student of the enrollment or an admin can see its history");
+        return enrollment.getHistory();
     }
 
     // ---- helpers --------------------------------------------------------------------
@@ -109,9 +127,8 @@ public class EnrollmentService {
                 .orElseThrow(() -> NotFoundException.of("Enrollment", enrollmentId));
     }
 
-    /** Temporary rule until roles come with the JWT (task #9): teachers/admins will be allowed too. */
-    private static void requireOwner(Enrollment enrollment, Long userId, String message) {
-        if (!enrollment.isOwnedBy(userId)) {
+    private void requireOwnerOrAdmin(Enrollment enrollment, String message) {
+        if (!currentUser.isOwnerOrAdmin(enrollment.getStudentId())) {
             throw new ForbiddenOperationException(message);
         }
     }

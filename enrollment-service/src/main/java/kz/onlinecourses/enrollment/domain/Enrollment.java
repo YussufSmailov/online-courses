@@ -50,6 +50,7 @@ import kz.onlinecourses.common.error.BusinessRuleException;
 public class Enrollment {
 
     public static final int MAX_REASON_LENGTH = 500;
+    public static final int MAX_PAYMENT_METHOD_LENGTH = 30;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -69,6 +70,9 @@ public class Enrollment {
             @AttributeOverride(name = "currency", column = @Column(name = "price_currency", nullable = false, length = 3, updatable = false))
     })
     private Money price;
+
+    @Column(name = "payment_method", length = MAX_PAYMENT_METHOD_LENGTH, updatable = false)
+    private String paymentMethod;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -90,9 +94,13 @@ public class Enrollment {
         // for JPA
     }
 
-    /** A new enrollment always starts as PENDING, with one history entry. */
     public static Enrollment create(Long studentId, Long courseId, Money price) {
+        return create(studentId, courseId, price, null);
+    }
+
+    public static Enrollment create(Long studentId, Long courseId, Money price, String paymentMethod) {
         Enrollment enrollment = new Enrollment();
+        enrollment.paymentMethod = normalizePaymentMethod(paymentMethod);
         enrollment.studentId = Objects.requireNonNull(studentId, "studentId");
         enrollment.courseId = Objects.requireNonNull(courseId, "courseId");
         enrollment.price = Objects.requireNonNull(price, "price");
@@ -150,6 +158,10 @@ public class Enrollment {
         return price;
     }
 
+    public String getPaymentMethod() {
+        return paymentMethod;
+    }
+
     public EnrollmentStatus getStatus() {
         return status;
     }
@@ -180,6 +192,17 @@ public class Enrollment {
 
     private void record(EnrollmentStatus newStatus, Instant at, String reason) {
         history.add(new EnrollmentStatusHistory(this, newStatus, at, reason));
+    }
+
+    private static String normalizePaymentMethod(String paymentMethod) {
+        if (paymentMethod == null || paymentMethod.isBlank()) {
+            return null;
+        }
+        String trimmed = paymentMethod.trim();
+        if (trimmed.length() > MAX_PAYMENT_METHOD_LENGTH) {
+            throw new IllegalArgumentException("paymentMethod must be at most " + MAX_PAYMENT_METHOD_LENGTH + " characters");
+        }
+        return trimmed;
     }
 
     /** Blank reason = no reason. Longer than the column: refused, never cut silently. */

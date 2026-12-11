@@ -13,7 +13,6 @@ import org.springframework.web.client.RestClient;
  * affect other clients.
  *
  * <p>Timeouts are explicit: without them a hanging course-service would block our request
- * thread for a very long time. The circuit breaker on top of this call comes in task #9.
  */
 @Configuration(proxyBeanMethods = false)
 class CourseClientConfig {
@@ -28,6 +27,7 @@ class CourseClientConfig {
         return builder
                 .baseUrl(properties.baseUrl())
                 .requestFactory(requestFactory)
+                .requestInterceptor(new ForwardCallerHeadersInterceptor())
                 .build();
     }
 }

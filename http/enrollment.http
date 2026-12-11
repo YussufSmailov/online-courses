@@ -1,0 +1,154 @@
+@gateway = http://localhost:8080
+
+### Login as the demo student
+POST {{gateway}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "student@onlinecourses.kz",
+  "password": "Student123!"
+}
+
+> {% client.global.set("studentToken", response.body.accessToken); %}
+
+### Login as the demo admin
+POST {{gateway}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@onlinecourses.kz",
+  "password": "Admin123!"
+}
+
+> {% client.global.set("adminToken", response.body.accessToken); %}
+
+### Login as the demo teacher
+POST {{gateway}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "teacher@onlinecourses.kz",
+  "password": "Teacher123!"
+}
+
+> {% client.global.set("teacherToken", response.body.accessToken); %}
+
+### Enroll in course 2 -> 201 + Location, status PENDING
+POST {{gateway}}/api/v1/enrollments
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+X-Correlation-Id: demo-enroll-1
+
+{
+  "courseId": 2,
+  "paymentMethod": "CARD"
+}
+
+> {%
+    client.test("201 Created with Location", () => {
+        client.assert(response.status === 201);
+        client.assert(response.headers.valueOf("Location") !== null);
+        client.assert(response.body.status === "PENDING");
+    });
+    client.global.set("enrollmentId", response.body.id);
+%}
+
+### Enroll again in course 1 (seed has an ACTIVE enrollment there) -> 409
+POST {{gateway}}/api/v1/enrollments
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "courseId": 1
+}
+
+### Enroll in a course that does not exist -> 404
+POST {{gateway}}/api/v1/enrollments
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "courseId": 999
+}
+
+### Enroll in a DRAFT course (4 in the course seed) -> 409
+POST {{gateway}}/api/v1/enrollments
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "courseId": 4
+}
+
+### Enroll without courseId -> 400
+POST {{gateway}}/api/v1/enrollments
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{}
+
+### Enroll without a token -> 401
+POST {{gateway}}/api/v1/enrollments
+Content-Type: application/json
+
+{
+  "courseId": 2
+}
+
+### Enroll as a teacher -> 403
+POST {{gateway}}/api/v1/enrollments
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{
+  "courseId": 2
+}
+
+### Get the new enrollment (owner)
+GET {{gateway}}/api/v1/enrollments/{{enrollmentId}}
+Authorization: Bearer {{studentToken}}
+
+### Get the new enrollment as a teacher (not the owner, not admin) -> 403
+GET {{gateway}}/api/v1/enrollments/{{enrollmentId}}
+Authorization: Bearer {{teacherToken}}
+
+### Get an enrollment that does not exist -> 404
+GET {{gateway}}/api/v1/enrollments/999999
+Authorization: Bearer {{adminToken}}
+
+### My enrollments (student)
+GET {{gateway}}/api/v1/enrollments/my?page=0&size=20
+Authorization: Bearer {{studentToken}}
+
+### History of the new enrollment
+GET {{gateway}}/api/v1/enrollments/{{enrollmentId}}/history
+Authorization: Bearer {{studentToken}}
+
+### Search as admin: ACTIVE enrollments of course 1
+GET {{gateway}}/api/v1/enrollments?status=ACTIVE&courseId=1&page=0&size=20
+Authorization: Bearer {{adminToken}}
+
+### Search as student -> 403
+GET {{gateway}}/api/v1/enrollments
+Authorization: Bearer {{studentToken}}
+
+### Cancel the new enrollment -> 204 (sends EnrollmentCancelled, the seat is released)
+POST {{gateway}}/api/v1/enrollments/{{enrollmentId}}/cancel
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "reason": "Changed my mind"
+}
+
+### Cancel it again -> 409 (already CANCELLED)
+POST {{gateway}}/api/v1/enrollments/{{enrollmentId}}/cancel
+Authorization: Bearer {{studentToken}}
+
+### Complete the seed ACTIVE enrollment (id 2, course 1) -> 200, status COMPLETED
+POST {{gateway}}/api/v1/enrollments/2/complete
+Authorization: Bearer {{studentToken}}
+
+### Complete a PENDING or CANCELLED enrollment -> 409
+POST {{gateway}}/api/v1/enrollments/{{enrollmentId}}/complete
+Authorization: Bearer {{studentToken}}

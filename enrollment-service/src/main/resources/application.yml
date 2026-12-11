@@ -10,6 +10,26 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate   # tables are created only by Flyway (db/migration)
+  kafka:
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+    consumer:
+      group-id: enrollment-service
+      auto-offset-reset: earliest
+      key-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.key.delegate.class: org.apache.kafka.common.serialization.StringDeserializer
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.trusted.packages: kz.onlinecourses.common.events
+
+security:
+  jwt:
+    secret: ${JWT_SECRET}
+
+logging:
+  pattern:
+    level: "%5p [%X{correlationId:-}]"
 
 management:
   endpoints:
@@ -20,9 +40,10 @@ management:
     health:
       probes:
         enabled: true
+      group:
+        readiness:
+          include: readinessState,db
 
-# Saga switch (Yusuf). false: seat reserved -> ACTIVE. true: seat reserved -> payment step -> ACTIVE/CANCELLED.
-# Bind it to a typed @ConfigurationProperties class and use it for a @ConditionalOnProperty bean.
 enrollment:
   flow:
     payment-step-enabled: ${PAYMENT_STEP_ENABLED:false}
@@ -31,3 +52,17 @@ enrollment:
     base-url: ${COURSE_SERVICE_URL:http://localhost:8082}
     connect-timeout: 2s
     read-timeout: 3s
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      courseService:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+        ignore-exceptions:
+          - kz.onlinecourses.common.error.NotFoundException
