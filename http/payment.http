@@ -39,6 +39,21 @@ X-Correlation-Id: demo-payments-1
 GET {{gateway}}/api/v1/payments/{{paymentId}}
 Authorization: Bearer {{studentToken}}
 
+### History of the payment -> 200 [PENDING, SUCCEEDED]
+GET {{gateway}}/api/v1/payments/{{paymentId}}/history
+Authorization: Bearer {{studentToken}}
+
+> {%
+    client.test("PENDING first", () => {
+        client.assert(response.status === 200);
+        client.assert(response.body[0].status === "PENDING");
+    });
+%}
+
+### History of an unknown payment -> 404
+GET {{gateway}}/api/v1/payments/999999/history
+Authorization: Bearer {{studentToken}}
+
 ### Payment of enrollment 3 (seed) -> 200 SUCCEEDED 18000.00 KZT
 GET {{gateway}}/api/v1/payments/enrollment/3
 Authorization: Bearer {{studentToken}}
