@@ -1,0 +1,126 @@
+@gateway = http://localhost:8080
+
+### Login as the demo student
+POST {{gateway}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "student@onlinecourses.kz",
+  "password": "Student123!"
+}
+
+> {% client.global.set("studentToken", response.body.accessToken); %}
+
+### Login as the demo admin
+POST {{gateway}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@onlinecourses.kz",
+  "password": "Admin123!"
+}
+
+> {% client.global.set("adminToken", response.body.accessToken); %}
+
+### My payments (seed: enrollments 2 and 3, both SUCCEEDED)
+GET {{gateway}}/api/v1/payments/my
+Authorization: Bearer {{studentToken}}
+X-Correlation-Id: demo-payments-1
+
+> {%
+    client.test("200 with the seed payments", () => {
+        client.assert(response.status === 200);
+        client.assert(response.body.totalElements >= 2);
+    });
+    client.global.set("paymentId", response.body.content[0].id);
+%}
+
+### One payment by id -> 200
+GET {{gateway}}/api/v1/payments/{{paymentId}}
+Authorization: Bearer {{studentToken}}
+
+### Payment of enrollment 3 (seed) -> 200 SUCCEEDED 18000.00 KZT
+GET {{gateway}}/api/v1/payments/enrollment/3
+Authorization: Bearer {{studentToken}}
+
+> {%
+    client.test("SUCCEEDED", () => {
+        client.assert(response.status === 200);
+        client.assert(response.body.status === "SUCCEEDED");
+    });
+%}
+
+### Payment of an enrollment without payment (1 was cancelled before paying) -> 404
+GET {{gateway}}/api/v1/payments/enrollment/1
+Authorization: Bearer {{studentToken}}
+
+### Payment of the enrollment created in enrollment.http (with PAYMENT_STEP_ENABLED=true, after SeatReserved)
+GET {{gateway}}/api/v1/payments/enrollment/{{enrollmentId}}
+Authorization: Bearer {{studentToken}}
+
+### Unknown payment -> 404
+GET {{gateway}}/api/v1/payments/999999
+Authorization: Bearer {{studentToken}}
+
+### Without token -> 401
+GET {{gateway}}/api/v1/payments/my
+
+### Student lists all payments -> 403
+GET {{gateway}}/api/v1/payments
+Authorization: Bearer {{studentToken}}
+
+### Admin: failed payments -> 200
+GET {{gateway}}/api/v1/payments?status=FAILED&page=0&size=20
+Authorization: Bearer {{adminToken}}
+
+### Admin: unknown status -> 400
+GET {{gateway}}/api/v1/payments?status=LOST
+Authorization: Bearer {{adminToken}}
+
+### Page size above 100 -> 400
+GET {{gateway}}/api/v1/payments/my?size=500
+Authorization: Bearer {{studentToken}}
+
+### Enroll with a card that is always declined (PAYMENT_STEP_ENABLED=true): the saga cancels the enrollment
+POST {{gateway}}/api/v1/enrollments
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+X-Correlation-Id: demo-declined-1
+
+{
+  "courseId": 2,
+  "paymentMethod": "DECLINED_CARD"
+}
+
+> {% client.global.set("declinedEnrollmentId", response.body.id); %}
+
+### ... after SeatReserved: payment FAILED, reason "Card declined"
+GET {{gateway}}/api/v1/payments/enrollment/{{declinedEnrollmentId}}
+Authorization: Bearer {{studentToken}}
+
+### My certificates (seed: OC-2026-000003 for course 3)
+GET {{gateway}}/api/v1/certificates/my
+Authorization: Bearer {{studentToken}}
+
+> {% client.global.set("certificateId", response.body.content[0].id); %}
+
+### One certificate -> 200
+GET {{gateway}}/api/v1/certificates/{{certificateId}}
+Authorization: Bearer {{studentToken}}
+
+### Public check, no token -> 200 valid: true, no student id
+GET {{gateway}}/api/v1/certificates/verify/OC-2026-000003
+
+> {%
+    client.test("public and valid", () => {
+        client.assert(response.status === 200);
+        client.assert(response.body.valid === true);
+        client.assert(response.body.studentId === undefined);
+    });
+%}
+
+### Public check, unknown number -> 404
+GET {{gateway}}/api/v1/certificates/verify/OC-2026-999999
+
+### Public check, malformed number -> 400
+GET {{gateway}}/api/v1/certificates/verify/hello

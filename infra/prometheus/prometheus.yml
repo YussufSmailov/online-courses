@@ -1,13 +1,23 @@
 global:
   scrape_interval: 15s
+  scrape_timeout: 5s
 
 scrape_configs:
   - job_name: online-courses
     metrics_path: /actuator/prometheus
     static_configs:
-      - targets:
-          - gateway:8080
-          - identity-service:8081
-          - course-service:8082
-          - enrollment-service:8083
-          - payment-service:8084
+      - targets: [gateway:8080]
+        labels:
+          service: gateway
+      - targets: [identity-service:8081]
+        labels:
+          service: identity-service
+      - targets: [course-service:8082]
+        labels:
+          service: course-service
+      - targets: [enrollment-service:8083]
+        labels:
+          service: enrollment-service
+      - targets: [payment-service:8084]
+        labels:
+          service: payment-service
