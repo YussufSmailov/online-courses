@@ -159,4 +159,51 @@ class PaymentControllerTest {
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(paymentService);
     }
+
+    @Test
+    void ownerGetsTheHistoryOldestFirst() throws Exception {
+        when(paymentService.history(7L)).thenReturn(storedPayment(7L).getHistory());
+
+        mvc.perform(get("/api/v1/payments/7/history").with(user(STUDENT_ID, "STUDENT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].status").value("PENDING"))
+                .andExpect(jsonPath("$[0].changedAt").exists())
+                .andExpect(jsonPath("$[1].status").value("FAILED"))
+                .andExpect(jsonPath("$[1].reason").value("Card declined"));
+    }
+
+    @Test
+    void historyWithoutTokenIs401() throws Exception {
+        mvc.perform(get("/api/v1/payments/7/history"))
+                .andExpect(status().isUnauthorized());
+        verifyNoInteractions(paymentService);
+    }
+
+    @Test
+    void historyOfSomeoneElsesPaymentIs403() throws Exception {
+        when(paymentService.history(7L)).thenThrow(new ForbiddenOperationException("Only the student who paid"));
+
+        mvc.perform(get("/api/v1/payments/7/history").with(user(2L, "STUDENT")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403));
+    }
+
+    @Test
+    void historyOfUnknownPaymentIs404() throws Exception {
+        when(paymentService.history(99L)).thenThrow(NotFoundException.of("Payment", 99L));
+
+        mvc.perform(get("/api/v1/payments/99/history").with(user(STUDENT_ID, "STUDENT")))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
+    }
+
+    @Test
+    void adminGetsAnyHistory() throws Exception {
+        when(paymentService.history(7L)).thenReturn(storedPayment(7L).getHistory());
+
+        mvc.perform(get("/api/v1/payments/7/history").with(user(3L, "ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+    }
 }
