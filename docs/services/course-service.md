@@ -126,7 +126,7 @@ Profiles: `dev` (default, run from the IDE), `docker` (inside Docker Compose), `
 |----------|----------|----------|
 | `COURSE_DB_PASSWORD` | password of `course_user` | yes |
 | `JWT_SECRET` | key that checks JWT signatures, at least 32 bytes, same in every service | yes |
-| `POSTGRES_HOST_PORT` | `dev` only: local port of PostgreSQL, default `5432` | no |
+| `POSTGRES_HOST_PORT` | `dev` only: local port of PostgreSQL, default `15432` | no |
 
 `dev` expects PostgreSQL on `localhost:${POSTGRES_HOST_PORT}` and Kafka on `localhost:29092`
 (`docker compose up postgres kafka`).

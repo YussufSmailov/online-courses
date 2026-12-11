@@ -1,6 +1,6 @@
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:${POSTGRES_HOST_PORT:5432}/course_db
+    url: jdbc:postgresql://localhost:${POSTGRES_HOST_PORT:15432}/course_db
     username: course_user
     password: ${COURSE_DB_PASSWORD}
   kafka:
