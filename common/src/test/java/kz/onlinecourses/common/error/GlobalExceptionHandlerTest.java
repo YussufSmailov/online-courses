@@ -33,7 +33,6 @@ class GlobalExceptionHandlerTest {
 
     @BeforeEach
     void setUp() {
-        // Registered in "wrong" order on purpose: @Order must still put the catch-all last.
         mockMvc = MockMvcBuilders.standaloneSetup(new TestController())
                 .setControllerAdvice(new GlobalExceptionHandler(),
                         new DataAccessExceptionHandler(),
@@ -101,10 +100,6 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.errors[?(@.field == 'capacity')]").exists());
     }
 
-    /**
-     * With a constraint on another parameter (@Positive id), Spring validates the whole method
-     * and reports the body through HandlerMethodValidationException: fields must still be named.
-     */
     @Test
     void invalidBodyNextToConstrainedParameter_returns400WithFieldNames() throws Exception {
         mockMvc.perform(post("/test/courses/1")

@@ -1,7 +1,4 @@
 #!/bin/bash
-# Runs once, when the postgres volume is empty.
-# Creates one database and one user per service: no service can read another service's tables.
-# Passwords come from environment variables (.env), never from this file.
 set -euo pipefail
 
 create_db() {

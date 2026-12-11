@@ -1,12 +1,3 @@
-# Whole system: cp .env.example .env && docker compose up --build
-# Owner: Platform lead (Zhanibek).
-#
-# Only the gateway (8080) and Prometheus (9090) are meant for clients.
-# Postgres and Kafka are published for debugging and running services from the IDE.
-#
-# payment-service is deliberately NOT in the gateway's depends_on:
-# if it fails to start, the rest of the system still comes up and the core saga still works.
-
 name: online-courses
 
 x-service-healthcheck: &service-healthcheck
@@ -29,7 +20,6 @@ services:
       - ./infra/postgres/init-databases.sh:/docker-entrypoint-initdb.d/init-databases.sh:ro
       - pgdata:/var/lib/postgresql/data
     ports:
-      # debugging / IDE only; change POSTGRES_HOST_PORT in .env if 5432 is taken by a local PostgreSQL
       - "${POSTGRES_HOST_PORT:-5432}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h localhost -U \"$$POSTGRES_USER\" -d postgres"]
@@ -53,7 +43,7 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
     ports:
-      - "29092:29092"   # debugging / IDE only
+      - "29092:29092"
     healthcheck:
       test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
       interval: 10s

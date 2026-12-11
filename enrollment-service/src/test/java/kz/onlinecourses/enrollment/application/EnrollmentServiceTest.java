@@ -125,15 +125,12 @@ class EnrollmentServiceTest {
                     .isInstanceOf(ConflictException.class)
                     .hasMessageContaining("already have an open enrollment");
 
-            // Refused before the HTTP call and before any write.
             verifyNoInteractions(courseCatalog, events, metrics);
             verify(enrollments, never()).save(any());
         }
 
         @Test
         void duplicateCheckLooksOnlyAtOpenStatuses() {
-            // Closed enrollments (CANCELLED, COMPLETED) must not block a new one:
-            // the repository is asked only about PENDING, AWAITING_PAYMENT and ACTIVE.
             givenNoOpenEnrollment();
             when(courseCatalog.getCourse(COURSE_ID)).thenReturn(course("PUBLISHED"));
             when(enrollments.save(any(Enrollment.class))).thenAnswer(call -> call.getArgument(0));

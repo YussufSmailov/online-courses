@@ -41,9 +41,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 
-/**
- *
- */
 @WebMvcTest(controllers = EnrollmentController.class,
         properties = "security.jwt.secret=test-secret-for-web-mvc-tests-only-0123456789")
 @Import(EnrollmentMapperImpl.class)
@@ -72,7 +69,6 @@ class EnrollmentControllerTest {
         return user(ADMIN_ID, "ADMIN");
     }
 
-    /** An enrollment as if loaded from the database (the id is set by JPA there). */
     private static Enrollment storedEnrollment(Long id) {
         Enrollment enrollment = Enrollment.create(STUDENT_ID, 10L, Money.of("25000", "KZT"));
         ReflectionTestUtils.setField(enrollment, "id", id);

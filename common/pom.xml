@@ -13,9 +13,6 @@
     <name>common</name>
     <description>Shared code only: error format, event classes, security utilities. No domain logic.</description>
 
-    <!-- A plain library, not an application: no spring-boot-maven-plugin here.
-         Add dependencies only when shared code needs them
-         (spring-web for the error handler, a JWT library for security utilities). -->
     <dependencies>
         <dependency>
             <groupId>org.springframework.kafka</groupId>
@@ -28,11 +25,7 @@
             <optional>true</optional>
         </dependency>
 
-        <!-- Error format (kz.onlinecourses.common.error). All optional: a service brings
-             the real jars through its own starters (starter-web, starter-data-jpa, ...),
-             common only compiles against them. -->
         <dependency>
-            <!-- spring-web (@RestControllerAdvice, ProblemDetail) + ResponseEntityExceptionHandler -->
             <groupId>org.springframework</groupId>
             <artifactId>spring-webmvc</artifactId>
             <optional>true</optional>
@@ -43,13 +36,11 @@
             <optional>true</optional>
         </dependency>
         <dependency>
-            <!-- DataIntegrityViolationException, OptimisticLockingFailureException -->
             <groupId>org.springframework</groupId>
             <artifactId>spring-tx</artifactId>
             <optional>true</optional>
         </dependency>
         <dependency>
-            <!-- AccessDeniedException only; the handler is registered when the class is present -->
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-core</artifactId>
             <optional>true</optional>
@@ -72,13 +63,11 @@
             <scope>test</scope>
         </dependency>
         <dependency>
-            <!-- test only: Jackson (incl. java.time) and servlet classes for MockMvc -->
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
-            <!-- test only: Hibernate Validator, so @Valid works in the handler test -->
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
             <scope>test</scope>

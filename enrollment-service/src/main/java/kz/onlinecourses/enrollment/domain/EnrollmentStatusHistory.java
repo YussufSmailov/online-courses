@@ -13,13 +13,6 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
 
-/**
- * One step in the life of an {@link Enrollment}: "at changedAt it became status, because reason".
- *
- * <p>Part of the Enrollment aggregate: only the enrollment creates entries (the constructor is
- * package-private), and an entry is never changed afterwards (no setters, all columns
- * updatable = false). It is an append-only audit log.
- */
 @Entity
 @Table(name = "enrollment_status_history")
 public class EnrollmentStatusHistory {
@@ -39,12 +32,10 @@ public class EnrollmentStatusHistory {
     @Column(name = "changed_at", nullable = false, updatable = false)
     private Instant changedAt;
 
-    /** Optional, e.g. the cancel reason. Null when there is nothing to explain. */
     @Column(length = Enrollment.MAX_REASON_LENGTH, updatable = false)
     private String reason;
 
     protected EnrollmentStatusHistory() {
-        // for JPA
     }
 
     EnrollmentStatusHistory(Enrollment enrollment, EnrollmentStatus status, Instant changedAt, String reason) {

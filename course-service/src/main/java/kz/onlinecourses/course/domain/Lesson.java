@@ -10,11 +10,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
-/**
- * A lesson inside a {@link Course}. Part of the Course aggregate: it is created and
- * removed only through the course ({@link Course#addLesson}, {@link Course#removeLesson}),
- * so the constructor is package-private and there are no setters.
- */
 @Entity
 @Table(name = "lessons")
 public class Lesson {
@@ -30,7 +25,6 @@ public class Lesson {
     @Column(nullable = false, length = 200)
     private String title;
 
-    /** Order of the lesson in the course, starting from 1. */
     @Column(nullable = false)
     private int position;
 
@@ -38,7 +32,6 @@ public class Lesson {
     private int durationMinutes;
 
     protected Lesson() {
-        // for JPA
     }
 
     Lesson(Course course, String title, int position, int durationMinutes) {

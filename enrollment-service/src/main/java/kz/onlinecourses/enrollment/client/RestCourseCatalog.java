@@ -15,18 +15,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
-/**
- * {@link CourseCatalog} over HTTP: {@code GET /api/v1/courses/{id}} on course-service.
- *
- * <p>The JSON is read into private records that mirror only the fields we need; Jackson
- * ignores the other fields (lessons, capacity, ...), so course-service may add fields
- * without breaking us. Then the JSON shape is turned into {@link CourseSnapshot} with a
- * domain {@link Money}: nothing outside this class knows how course-service writes JSON.
- *
- * <p>Errors:
- * <ul>
- * </ul>
- */
 @Component
 class RestCourseCatalog implements CourseCatalog {
 
@@ -70,11 +58,9 @@ class RestCourseCatalog implements CourseCatalog {
         throw new CourseCatalogUnavailableException(cause);
     }
 
-    /** The part of course-service's CourseResponse that we read. Field names must match its JSON. */
     private record CourseJson(Long id, String title, String status, PriceJson price) {
     }
 
-    /** {"amount": 25000.00, "currency": "KZT"} */
     private record PriceJson(BigDecimal amount, String currency) {
     }
 }

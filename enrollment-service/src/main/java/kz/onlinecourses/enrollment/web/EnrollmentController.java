@@ -31,17 +31,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.util.UriComponentsBuilder;
 
-/**
- * REST API of enrollments. Only HTTP here: input validation (Bean Validation), DTO mapping and
- * status codes. Logic is in EnrollmentService and Enrollment. Errors become ProblemDetail in
- */
 @RestController
 @RequestMapping(EnrollmentController.BASE_PATH)
 public class EnrollmentController {
 
     static final String BASE_PATH = "/api/v1/enrollments";
 
-    /** Newest first; id is unique, so the order is stable between pages. */
     private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "id");
 
     private final EnrollmentService enrollmentService;
@@ -54,7 +49,6 @@ public class EnrollmentController {
         this.currentUser = currentUser;
     }
 
-    /** 201 + Location: /api/v1/enrollments/{id}. 404 unknown course, 409 duplicate or course not published. */
     @PostMapping
     @PreAuthorize("hasRole('STUDENT')")
     public ResponseEntity<EnrollmentResponse> enroll(@Valid @RequestBody EnrollRequest request) {
@@ -70,7 +64,6 @@ public class EnrollmentController {
         return mapper.toResponse(enrollmentService.get(id));
     }
 
-    /** Enrollments of the caller. A literal path: Spring prefers it over /{id}. */
     @GetMapping("/my")
     @PreAuthorize("hasRole('STUDENT')")
     public PageResponse<EnrollmentResponse> my(@RequestParam(defaultValue = "0") @PositiveOrZero int page,
@@ -78,7 +71,6 @@ public class EnrollmentController {
         return mapper.toPageResponse(enrollmentService.findMy(currentUser.id(), PageRequest.of(page, size, NEWEST_FIRST)));
     }
 
-    /** Search, e.g. GET /api/v1/enrollments?status=ACTIVE&courseId=1&page=0&size=20. Every filter is optional. */
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
     public PageResponse<EnrollmentResponse> search(@RequestParam(required = false) EnrollmentStatus status,

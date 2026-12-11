@@ -19,7 +19,6 @@ class EnrollmentTest {
         return Enrollment.create(STUDENT_ID, COURSE_ID, Money.of("25000", "KZT"));
     }
 
-    /** Brings a new enrollment into the given status by the allowed path. */
     private static Enrollment enrollmentIn(EnrollmentStatus status) {
         Enrollment enrollment = newEnrollment();
         switch (status) {
@@ -43,7 +42,6 @@ class EnrollmentTest {
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessageContaining("cannot change status from " + before);
 
-        // A refused transition changes nothing.
         assertThat(enrollment.getStatus()).isEqualTo(before);
         assertThat(enrollment.getHistory()).hasSize(historySize);
     }

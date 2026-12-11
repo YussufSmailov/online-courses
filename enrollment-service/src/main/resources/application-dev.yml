@@ -1,5 +1,3 @@
-# Local run from the IDE. Start the infrastructure first: docker compose up postgres kafka
-# Set ENROLLMENT_DB_PASSWORD in the run configuration (same value as in .env).
 spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/enrollment_db

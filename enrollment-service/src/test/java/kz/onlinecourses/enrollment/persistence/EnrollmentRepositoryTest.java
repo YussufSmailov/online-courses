@@ -17,18 +17,10 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-/**
- * Repository against a real PostgreSQL in Docker (the same major version as docker-compose).
- * Flyway runs V1 and V2 on start and Hibernate validates the entities against the tables
- * (ddl-auto: validate), so a passing context already proves the migrations match the code.
- *
- * <p>replace = NONE: use the container, not an in-memory database. Each test runs in a
- * transaction that is rolled back, so tests do not see each other's rows.
- */
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
-@Testcontainers(disabledWithoutDocker = true) // skipped locally without Docker; CI has Docker and runs it
+@Testcontainers(disabledWithoutDocker = true)
 class EnrollmentRepositoryTest {
 
     @Container
