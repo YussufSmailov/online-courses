@@ -1,5 +1,6 @@
 package kz.onlinecourses.identity.web;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.validation.Valid;
 import java.net.URI;
 import kz.onlinecourses.common.security.CurrentUser;
@@ -38,6 +39,7 @@ public class AuthController {
     }
 
     @PostMapping("/register")
+    @SecurityRequirements
     public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest request) {
         User user = authService.register(request.email(), request.password(), request.fullName());
         URI location = UriComponentsBuilder.fromPath("/api/v1/users/{id}").buildAndExpand(user.getId()).toUri();
@@ -45,6 +47,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
+    @SecurityRequirements
     public TokenResponse login(@Valid @RequestBody LoginRequest request) {
         IssuedToken token = authService.login(request.email(), request.password());
         return TokenResponse.bearer(token.accessToken(), token.expiresInSeconds());

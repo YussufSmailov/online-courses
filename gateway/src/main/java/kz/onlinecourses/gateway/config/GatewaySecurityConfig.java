@@ -14,6 +14,11 @@ public class GatewaySecurityConfig {
     }
 
     @Bean
+    PublicEndpoints publicCertificateVerification() {
+        return PublicEndpoints.of(HttpMethod.GET, "/api/v1/certificates/verify/*");
+    }
+
+    @Bean
     PublicEndpoints publicServiceApiDocs() {
         return PublicEndpoints.of(HttpMethod.GET,
                 "/identity/v3/api-docs", "/course/v3/api-docs", "/enrollment/v3/api-docs", "/payment/v3/api-docs");

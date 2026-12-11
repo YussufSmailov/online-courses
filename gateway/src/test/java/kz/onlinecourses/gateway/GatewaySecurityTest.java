@@ -61,6 +61,7 @@ class GatewaySecurityTest {
         String url = "http://localhost:" + downstream.getAddress().getPort();
         registry.add("IDENTITY_SERVICE_URL", () -> url);
         registry.add("COURSE_SERVICE_URL", () -> url);
+        registry.add("PAYMENT_SERVICE_URL", () -> url);
     }
 
     @AfterAll
@@ -130,6 +131,22 @@ class GatewaySecurityTest {
                 .andExpect(status().isOk());
 
         assertThat(lastDownstreamHeaders.get()).isNotNull();
+    }
+
+    @Test
+    void certificateVerificationWithoutToken_isForwarded() throws Exception {
+        mockMvc.perform(get("/api/v1/certificates/verify/OC-2026-000003"))
+                .andExpect(status().isOk());
+
+        assertThat(lastDownstreamPath.get()).isEqualTo("/api/v1/certificates/verify/OC-2026-000003");
+    }
+
+    @Test
+    void otherCertificateEndpointsWithoutToken_are401() throws Exception {
+        mockMvc.perform(get("/api/v1/certificates/my"))
+                .andExpect(status().isUnauthorized());
+
+        assertThat(lastDownstreamHeaders.get()).isNull();
     }
 
     @Test
