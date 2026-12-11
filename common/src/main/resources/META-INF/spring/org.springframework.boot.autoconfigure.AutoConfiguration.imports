@@ -1,3 +1,4 @@
 kz.onlinecourses.common.kafka.KafkaErrorHandlingAutoConfiguration
 kz.onlinecourses.common.error.ErrorHandlingAutoConfiguration
 kz.onlinecourses.common.security.JwtSecurityAutoConfiguration
+kz.onlinecourses.common.logging.CorrelationIdAutoConfiguration

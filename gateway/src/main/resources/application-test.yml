@@ -1,1 +1,7 @@
-# Used by tests.
+gateway:
+  cors:
+    allowed-origin: http://localhost:3000
+
+security:
+  jwt:
+    secret: test-only-secret-for-gateway-tests-0123456789
