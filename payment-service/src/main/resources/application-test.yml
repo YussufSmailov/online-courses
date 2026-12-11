@@ -1,1 +1,8 @@
-# Used by tests. Testcontainers (@ServiceConnection) supplies the database and Kafka.
+security:
+  jwt:
+    secret: test-secret-for-payment-tests-only-0123456789
+
+spring:
+  kafka:
+    consumer:
+      group-id: payment-service-test
