@@ -1,5 +1,6 @@
 package kz.onlinecourses.payment.web;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
@@ -53,6 +54,7 @@ public class CertificateController {
     }
 
     @GetMapping("/verify/{number}")
+    @SecurityRequirements
     public CertificateVerificationResponse verify(
             @PathVariable @Pattern(regexp = "OC-\\d{4}-\\d{6,}", message = "must look like OC-2026-000001") String number) {
         return mapper.toVerification(certificateService.verify(number));
