@@ -19,23 +19,13 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import kz.onlinecourses.common.error.BusinessRuleException;
 import kz.onlinecourses.common.error.NotFoundException;
 
-/**
- * Aggregate root of the catalog: a course with its lessons and seats.
- *
- * <p>All business rules live here, not in services: the state can change only through
- * the methods below (no setters), and each method refuses a change that breaks a rule
- * with {@link BusinessRuleException} (409).
- *
- * <p>{@code @Version} protects seats: if two requests reserve the last seat at the same
- * time, the second commit fails with an optimistic lock error (409) instead of overbooking.
- */
 @Entity
 @Table(name = "courses")
 public class Course {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -78,10 +68,8 @@ public class Course {
     private List<Lesson> lessons = new ArrayList<>();
 
     protected Course() {
-        // for JPA
     }
 
-    /** A new course always starts as a DRAFT with no lessons and no reserved seats. */
     public static Course draft(String title, String description, String category,
                                Long teacherId, Money price, int capacity) {
         Course course = new Course();
@@ -91,8 +79,6 @@ public class Course {
         course.applyDetails(title, description, category, price, capacity);
         return course;
     }
-
-    // ---- editing --------------------------------------------------------------------
 
     public void update(String title, String description, String category, Money price, int capacity) {
         requireNotArchived("An archived course cannot be changed");
@@ -114,9 +100,6 @@ public class Course {
         status = CourseStatus.PUBLISHED;
     }
 
-    // ---- lessons --------------------------------------------------------------------
-
-    /** Adds a lesson at the end of the course: position = last position + 1. */
     public Lesson addLesson(String title, int durationMinutes) {
         requireNotArchived("Lessons cannot be added to an archived course");
         int nextPosition = lessons.stream().mapToInt(Lesson::getPosition).max().orElse(0) + 1;
@@ -131,26 +114,30 @@ public class Course {
                 .findFirst()
                 .orElseThrow(() -> NotFoundException.of("Lesson", lessonId));
         requireNotArchived("Lessons cannot be removed from an archived course");
-        // Keeps the publish() rule true after publishing: a published course always has lessons.
         if (status == CourseStatus.PUBLISHED && lessons.size() == 1) {
             throw new BusinessRuleException("The last lesson of a published course cannot be removed");
         }
         lessons.remove(lesson);
     }
 
-    // ---- seats ----------------------------------------------------------------------
-
-    public void reserveSeat() {
+    public Optional<SeatRejectionReason> seatRejectionReason() {
         if (status != CourseStatus.PUBLISHED) {
-            throw new BusinessRuleException("Seats can be reserved only in a published course");
+            return Optional.of(SeatRejectionReason.NOT_PUBLISHED);
         }
         if (reservedSeats >= capacity) {
-            throw new BusinessRuleException("No seats left in course " + id);
+            return Optional.of(SeatRejectionReason.COURSE_FULL);
+        }
+        return Optional.empty();
+    }
+
+    public void reserveSeat() {
+        Optional<SeatRejectionReason> rejection = seatRejectionReason();
+        if (rejection.isPresent()) {
+            throw new BusinessRuleException(rejection.get().message());
         }
         reservedSeats++;
     }
 
-    /** Gives a seat back, e.g. when an enrollment is cancelled or its payment failed. */
     public void releaseSeat() {
         if (reservedSeats == 0) {
             throw new BusinessRuleException("Course " + id + " has no reserved seats to release");
@@ -165,8 +152,6 @@ public class Course {
     public boolean isOwnedBy(Long userId) {
         return teacherId.equals(userId);
     }
-
-    // ---- getters --------------------------------------------------------------------
 
     public Long getId() {
         return id;
@@ -208,12 +193,9 @@ public class Course {
         return version;
     }
 
-    /** Read-only view: lessons change only through addLesson / removeLesson. */
     public List<Lesson> getLessons() {
         return Collections.unmodifiableList(lessons);
     }
-
-    // ---- helpers --------------------------------------------------------------------
 
     private void applyDetails(String title, String description, String category, Money price, int capacity) {
         if (capacity <= 0) {

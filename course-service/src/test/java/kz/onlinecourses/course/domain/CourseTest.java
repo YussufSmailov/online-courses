@@ -122,6 +122,16 @@ class CourseTest {
         }
 
         @Test
+        void rejectionReasonExplainsWhyNoSeat() {
+            Course full = publishedCourse(1);
+            full.reserveSeat();
+
+            assertThat(draftCourse(5).seatRejectionReason()).contains(SeatRejectionReason.NOT_PUBLISHED);
+            assertThat(full.seatRejectionReason()).contains(SeatRejectionReason.COURSE_FULL);
+            assertThat(publishedCourse(1).seatRejectionReason()).isEmpty();
+        }
+
+        @Test
         void releaseRejectsWhenNothingReserved() {
             Course course = publishedCourse(1);
 
@@ -175,7 +185,7 @@ class CourseTest {
         void cannotRemoveLastLessonOfPublishedCourse() {
             Course course = publishedCourse(10);
             Lesson only = course.getLessons().get(0);
-            ReflectionTestUtils.setField(only, "id", 1L); // normally set by the database
+            ReflectionTestUtils.setField(only, "id", 1L);
 
             assertThatThrownBy(() -> course.removeLesson(1L)).isInstanceOf(BusinessRuleException.class);
             assertThat(course.getLessons()).hasSize(1);

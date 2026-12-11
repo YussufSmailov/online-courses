@@ -1,1 +1,3 @@
-# Used by tests. Testcontainers (@ServiceConnection) supplies the database and Kafka.
+security:
+  jwt:
+    secret: test-secret-for-course-tests-only-0123456789

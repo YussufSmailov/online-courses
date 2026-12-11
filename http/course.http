@@ -1,0 +1,160 @@
+@gateway = http://localhost:8080
+
+### Login as the demo teacher (author of the seed courses, id 2)
+POST {{gateway}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "teacher@onlinecourses.kz",
+  "password": "Teacher123!"
+}
+
+> {% client.global.set("teacherToken", response.body.accessToken); %}
+
+### Login as the demo student
+POST {{gateway}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "student@onlinecourses.kz",
+  "password": "Student123!"
+}
+
+> {% client.global.set("studentToken", response.body.accessToken); %}
+
+### Login as the demo admin
+POST {{gateway}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@onlinecourses.kz",
+  "password": "Admin123!"
+}
+
+> {% client.global.set("adminToken", response.body.accessToken); %}
+
+### Catalog: published courses in a category, cheaper than 30000 -> 200
+GET {{gateway}}/api/v1/courses?category=programming&maxPrice=30000&page=0&size=20
+Authorization: Bearer {{studentToken}}
+X-Correlation-Id: demo-catalog-1
+
+### One course with lessons -> 200
+GET {{gateway}}/api/v1/courses/1
+Authorization: Bearer {{studentToken}}
+
+### Teacher creates a course -> 201 + Location, status DRAFT
+POST {{gateway}}/api/v1/courses
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{
+  "title": "Spring Security Basics",
+  "description": "JWT, roles and method security.",
+  "category": "programming",
+  "price": {"amount": 30000.00, "currency": "KZT"},
+  "capacity": 25
+}
+
+> {% client.global.set("courseId", response.body.id); %}
+
+### Publish without lessons -> 409
+POST {{gateway}}/api/v1/courses/{{courseId}}/publish
+Authorization: Bearer {{teacherToken}}
+
+### Add a lesson -> 201 + Location
+POST {{gateway}}/api/v1/courses/{{courseId}}/lessons
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{
+  "title": "Filter chain and JWT",
+  "durationMinutes": 60
+}
+
+> {% client.global.set("lessonId", response.body.id); %}
+
+### Publish -> 200, status PUBLISHED
+POST {{gateway}}/api/v1/courses/{{courseId}}/publish
+Authorization: Bearer {{teacherToken}}
+
+### Update the course -> 200
+PUT {{gateway}}/api/v1/courses/{{courseId}}
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{
+  "title": "Spring Security Basics",
+  "description": "JWT, roles, method security and CORS.",
+  "category": "programming",
+  "price": {"amount": 32000.00, "currency": "KZT"},
+  "capacity": 30
+}
+
+### Add a second lesson, so the first one can be removed
+POST {{gateway}}/api/v1/courses/{{courseId}}/lessons
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{
+  "title": "Method security",
+  "durationMinutes": 45
+}
+
+### Remove the first lesson -> 204
+DELETE {{gateway}}/api/v1/courses/{{courseId}}/lessons/{{lessonId}}
+Authorization: Bearer {{teacherToken}}
+
+### Admin may change any course -> 200
+POST {{gateway}}/api/v1/courses/4/lessons
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "title": "Topics and partitions",
+  "durationMinutes": 50
+}
+
+### Student cannot create a course -> 403
+POST {{gateway}}/api/v1/courses
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "title": "Not allowed",
+  "category": "programming",
+  "price": {"amount": 1.00, "currency": "KZT"},
+  "capacity": 1
+}
+
+### Invalid body -> 400 with field errors
+POST {{gateway}}/api/v1/courses
+Authorization: Bearer {{teacherToken}}
+Content-Type: application/json
+
+{
+  "title": "",
+  "category": "programming",
+  "price": {"amount": -1, "currency": "kzt"},
+  "capacity": 0
+}
+
+### No token -> 401
+GET {{gateway}}/api/v1/courses
+
+### Unknown course -> 404
+GET {{gateway}}/api/v1/courses/999999
+Authorization: Bearer {{studentToken}}
+
+### Seats through Kafka: enroll the student in course 2 (one seat), see http/enrollment.http
+POST {{gateway}}/api/v1/enrollments
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "courseId": 2,
+  "paymentMethod": "CARD"
+}
+
+### Course 2 now has availableSeats = 0
+GET {{gateway}}/api/v1/courses/2
+Authorization: Bearer {{studentToken}}
