@@ -33,7 +33,7 @@ class ErrorHandlingAutoConfigurationTest {
     }
 
     @Test
-    void reactiveApp_likeGateway_getsNothing() {
+    void reactiveApp_getsNothing() {
         new ReactiveWebApplicationContextRunner()
                 .withConfiguration(AutoConfigurations.of(ErrorHandlingAutoConfiguration.class))
                 .run(context -> assertThat(context)

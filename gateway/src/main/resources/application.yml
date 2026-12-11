@@ -9,7 +9,7 @@ spring:
   cloud:
     gateway:
       server:
-        webflux:
+        webmvc:
           routes:
             - id: identity-service
               uri: ${IDENTITY_SERVICE_URL:http://localhost:8081}
@@ -27,6 +27,58 @@ spring:
               uri: ${PAYMENT_SERVICE_URL:http://localhost:8084}
               predicates:
                 - Path=/api/v1/payments/**,/api/v1/certificates/**
+            - id: identity-api-docs
+              uri: ${IDENTITY_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/identity/v3/api-docs
+              filters:
+                - RewritePath=/identity/v3/api-docs, /v3/api-docs
+                - PreserveHost
+            - id: course-api-docs
+              uri: ${COURSE_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/course/v3/api-docs
+              filters:
+                - RewritePath=/course/v3/api-docs, /v3/api-docs
+                - PreserveHost
+            - id: enrollment-api-docs
+              uri: ${ENROLLMENT_SERVICE_URL:http://localhost:8083}
+              predicates:
+                - Path=/enrollment/v3/api-docs
+              filters:
+                - RewritePath=/enrollment/v3/api-docs, /v3/api-docs
+                - PreserveHost
+            - id: payment-api-docs
+              uri: ${PAYMENT_SERVICE_URL:http://localhost:8084}
+              predicates:
+                - Path=/payment/v3/api-docs
+              filters:
+                - RewritePath=/payment/v3/api-docs, /v3/api-docs
+                - PreserveHost
+
+logging:
+  pattern:
+    level: "%5p [%X{correlationId:-}]"
+
+gateway:
+  cors:
+    allowed-origin: ${CORS_ALLOWED_ORIGIN:http://localhost:3000}
+
+springdoc:
+  swagger-ui:
+    urls:
+      - name: identity-service
+        url: /identity/v3/api-docs
+      - name: course-service
+        url: /course/v3/api-docs
+      - name: enrollment-service
+        url: /enrollment/v3/api-docs
+      - name: payment-service
+        url: /payment/v3/api-docs
+
+security:
+  jwt:
+    secret: ${JWT_SECRET}
 
 management:
   endpoints:

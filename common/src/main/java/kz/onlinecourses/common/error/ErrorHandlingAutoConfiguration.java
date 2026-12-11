@@ -10,13 +10,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;
 
-/**
- * Plugs the unified error format into every servlet (Spring MVC) service that depends on common.
- * The gateway is reactive (WebFlux), so the SERVLET condition keeps it out.
- *
- * <p>Runs before WebMvcAutoConfiguration: Boot's own ProblemDetail handler backs off when a
- * ResponseEntityExceptionHandler bean already exists, so there is exactly one.
- */
 @AutoConfiguration(before = WebMvcAutoConfiguration.class)
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 public class ErrorHandlingAutoConfiguration {
