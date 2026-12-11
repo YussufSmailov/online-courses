@@ -1,6 +1,6 @@
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5432/enrollment_db
+    url: jdbc:postgresql://localhost:${POSTGRES_HOST_PORT:15432}/enrollment_db
     username: enrollment_user
     password: ${ENROLLMENT_DB_PASSWORD}
   kafka:
