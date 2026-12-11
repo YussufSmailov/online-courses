@@ -2,10 +2,6 @@ package kz.onlinecourses.common.error;
 
 import java.net.URI;
 
-/**
- * Values of the ProblemDetail {@code type} field. A stable, machine-readable error id:
- * clients branch on it instead of parsing {@code detail}. URNs, not links: nothing to host.
- */
 public final class ProblemTypes {
 
     public static final URI VALIDATION = URI.create("urn:problem-type:validation-error");

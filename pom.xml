@@ -4,7 +4,6 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <!-- Parent POM: builds every module. Owner: Platform lead (Zhanibek). -->
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
@@ -24,8 +23,6 @@
         <module>identity-service</module>
         <module>course-service</module>
         <module>enrollment-service</module>
-        <!-- payment-service is not on the critical path: nothing depends on it.
-             To drop it, delete this line and its block in docker-compose.yml. -->
         <module>payment-service</module>
     </modules>
 
@@ -36,7 +33,6 @@
         <mapstruct.version>1.6.3</mapstruct.version>
     </properties>
 
-    <!-- BOM: every version is chosen here, modules never write versions themselves. -->
     <dependencyManagement>
         <dependencies>
             <dependency>

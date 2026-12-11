@@ -6,10 +6,6 @@ import java.time.Instant;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 
-/**
- * Builds every ProblemDetail the same way, so all handlers return the same fields:
- * type, title, status, detail, instance (request path), timestamp.
- */
 final class Problems {
 
     static final String TIMESTAMP = "timestamp";
@@ -25,7 +21,6 @@ final class Problems {
         return complete(problem, request.getRequestURI());
     }
 
-    /** Adds the fields Spring does not fill itself. Keeps values that are already set. */
     static ProblemDetail complete(ProblemDetail problem, String path) {
         if (problem.getInstance() == null && path != null) {
             problem.setInstance(URI.create(path));

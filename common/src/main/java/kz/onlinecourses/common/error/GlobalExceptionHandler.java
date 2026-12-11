@@ -20,22 +20,9 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-/**
- * Turns exceptions into RFC 9457 ProblemDetail responses for every servlet service.
- *
- * <p>Extends {@link ResponseEntityExceptionHandler}: Spring already maps its own MVC
- * exceptions (bad JSON -> 400, unknown URL -> 404, wrong method -> 405, ...) to
- * ProblemDetail; we only add our fields and our exceptions.
- *
- * <p>Registered by {@link ErrorHandlingAutoConfiguration}, not by component scan.
- * Lowest precedence: the handlers for data-access and security exceptions, and any
- * service-specific advice with an {@code @Order}, are asked first.
- */
 @RestControllerAdvice
 @Order(Ordered.LOWEST_PRECEDENCE)
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
-
-    // ---- our exceptions -------------------------------------------------------------
 
     @ExceptionHandler(NotFoundException.class)
     public ProblemDetail handleNotFound(NotFoundException ex, HttpServletRequest request) {
@@ -61,7 +48,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 "Forbidden", ex.getMessage(), request);
     }
 
-    /** Anything not handled elsewhere: log the stack trace, send the client nothing internal. */
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleUnexpected(Exception ex, HttpServletRequest request) {
         logger.error("Unhandled exception on " + request.getMethod() + " " + request.getRequestURI(), ex);
@@ -69,9 +55,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 "Internal server error", "Unexpected error. Please try again later.", request);
     }
 
-    // ---- validation (400 with the list of invalid fields) -------------------------------
-
-    /** {@code @Valid @RequestBody} failed. */
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
@@ -84,13 +67,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return handleExceptionInternal(ex, validationProblem(violations), headers, status, request);
     }
 
-    /**
-     * Constraints directly on controller parameters failed, e.g. {@code @PathVariable @Positive Long id}.
-     *
-     * <p>When a controller method has such a constraint, Spring validates the whole method, and
-     * a failed {@code @Valid @RequestBody} arrives here too (not in handleMethodArgumentNotValid).
-     * Its errors are FieldErrors: report the field ("title", "price.amount"), not the parameter name.
-     */
     @Override
     protected ResponseEntity<Object> handleHandlerMethodValidationException(
             HandlerMethodValidationException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
@@ -114,9 +90,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem;
     }
 
-    // ---- common fields for every response built by ResponseEntityExceptionHandler ----------
-
-    /** Every Spring-built ProblemDetail passes through here: add instance and timestamp. */
     @Override
     protected ResponseEntity<Object> createResponseEntity(
             Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {

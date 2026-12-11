@@ -1,2 +1,0 @@
-# Inside Docker Compose the services are reached by container name.
-# The URLs come from environment variables set in docker-compose.yml.

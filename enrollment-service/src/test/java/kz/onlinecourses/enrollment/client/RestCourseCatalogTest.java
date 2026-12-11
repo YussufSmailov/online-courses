@@ -26,9 +26,6 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
-/**
- * The HTTP client without a real course-service: MockRestServiceServer (from spring-test) answers
- */
 class RestCourseCatalogTest {
 
     private static final String BASE_URL = "http://course-service:8082";
@@ -47,7 +44,6 @@ class RestCourseCatalogTest {
 
     @Test
     void readsCourseResponseOfCourseService() {
-        // The same shape as course-service's CourseResponse; extra fields are ignored.
         String json = """
                 {
                   "id": 1,

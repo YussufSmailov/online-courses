@@ -15,19 +15,11 @@ import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
 import org.springframework.data.domain.Page;
 
-/**
- * Converts between web DTOs and the domain. MapStruct writes the implementation at compile
- * time (target/generated-sources), so there is no reflection at runtime.
- *
- * <p>unmappedTargetPolicy = ERROR: if a new DTO field has no source, the build fails
- * instead of silently sending null.
- */
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR)
 public interface CourseMapper {
 
     CourseCommand toCommand(CourseRequest request);
 
-    /** lessons -> List<LessonResponse> is generated with {@link #toLessonResponse}. */
     @Mapping(target = "availableSeats", expression = "java(course.availableSeats())")
     CourseResponse toResponse(Course course);
 
@@ -38,7 +30,6 @@ public interface CourseMapper {
 
     MoneyDto toDto(Money money);
 
-    /** Goes through Money's constructor, so its checks run here too. */
     Money toMoney(MoneyDto dto);
 
     default PageResponse<CourseSummaryResponse> toPageResponse(Page<Course> page) {

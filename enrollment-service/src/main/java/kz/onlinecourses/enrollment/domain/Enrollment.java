@@ -30,21 +30,6 @@ import java.util.Objects;
 import java.util.Set;
 import kz.onlinecourses.common.error.BusinessRuleException;
 
-/**
- * Aggregate root: one student's enrollment in one course.
- *
- * <p>The status changes only through the methods below (no setters). Each method knows from
- * which statuses it is allowed (see {@link EnrollmentStatus}); any other transition is refused
- * with {@link BusinessRuleException} (409). Every successful transition, and the creation
- * itself, appends an entry to {@link #getHistory() the history}.
- *
- * <p>{@code @Version}: if two requests change the same enrollment at the same time (e.g. the
- * student cancels while the payment result arrives), the second commit fails with an
- * optimistic lock error (409) instead of silently overwriting the first.
- *
- * <p>The price is copied from the course when the enrollment is created, so a later change
- * of the course price does not change what this student pays.
- */
 @Entity
 @Table(name = "enrollments")
 public class Enrollment {
@@ -56,11 +41,9 @@ public class Enrollment {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** User id from identity-service. Only an id: no FK, it is another database. */
     @Column(name = "student_id", nullable = false, updatable = false)
     private Long studentId;
 
-    /** Course id from course-service. Only an id, for the same reason. */
     @Column(name = "course_id", nullable = false, updatable = false)
     private Long courseId;
 
@@ -85,13 +68,11 @@ public class Enrollment {
     @Column(nullable = false)
     private long version;
 
-    /** Oldest first. Saved through the enrollment (cascade), there is no repository for it. */
     @OneToMany(mappedBy = "enrollment", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("changedAt ASC, id ASC")
     private List<EnrollmentStatusHistory> history = new ArrayList<>();
 
     protected Enrollment() {
-        // for JPA
     }
 
     public static Enrollment create(Long studentId, Long courseId, Money price) {
@@ -110,24 +91,18 @@ public class Enrollment {
         return enrollment;
     }
 
-    // ---- transitions ----------------------------------------------------------------
-
-    /** Saga with the payment step: the seat is reserved, now we wait for the payment. */
     public void awaitPayment() {
         moveTo(AWAITING_PAYMENT, null, EnumSet.of(PENDING));
     }
 
-    /** The enrollment is confirmed (seat reserved, and paid if payment is on): it becomes ACTIVE. */
     public void confirm() {
         moveTo(ACTIVE, null, EnumSet.of(PENDING, AWAITING_PAYMENT));
     }
 
-    /** Any open enrollment can be cancelled; the reason goes into the history. */
     public void cancel(String reason) {
         moveTo(CANCELLED, normalizeReason(reason), EnumSet.of(PENDING, AWAITING_PAYMENT, ACTIVE));
     }
 
-    /** The student finished the course. Only an ACTIVE enrollment can be completed. */
     public void complete() {
         moveTo(COMPLETED, null, EnumSet.of(ACTIVE));
     }
@@ -139,8 +114,6 @@ public class Enrollment {
     public boolean isOwnedBy(Long userId) {
         return studentId.equals(userId);
     }
-
-    // ---- getters --------------------------------------------------------------------
 
     public Long getId() {
         return id;
@@ -174,12 +147,9 @@ public class Enrollment {
         return version;
     }
 
-    /** Read-only view: entries are added only by the transitions above. */
     public List<EnrollmentStatusHistory> getHistory() {
         return Collections.unmodifiableList(history);
     }
-
-    // ---- helpers --------------------------------------------------------------------
 
     private void moveTo(EnrollmentStatus target, String reason, Set<EnrollmentStatus> allowedFrom) {
         if (!allowedFrom.contains(status)) {
@@ -205,7 +175,6 @@ public class Enrollment {
         return trimmed;
     }
 
-    /** Blank reason = no reason. Longer than the column: refused, never cut silently. */
     private static String normalizeReason(String reason) {
         if (reason == null || reason.isBlank()) {
             return null;

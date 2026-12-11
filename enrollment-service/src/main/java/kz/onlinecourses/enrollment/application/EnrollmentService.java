@@ -20,13 +20,6 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Use cases of enrollments. Each public method is one transaction.
- *
- * <p>The service loads, checks rules that need other data (duplicates, the course, who is
- * calling) and saves. Status rules themselves are inside {@link Enrollment}.
- *
- */
 @Service
 public class EnrollmentService {
 
@@ -47,16 +40,6 @@ public class EnrollmentService {
         this.metrics = metrics;
     }
 
-    /**
-     * Creates a PENDING enrollment with the current course price.
-     *
-     * <p>Order of checks: the duplicate first (local and cheap), then the course (an HTTP call).
-     * The duplicate check here gives a clear 409 message; the partial unique index in V1__init.sql
-     * catches the rare case of two requests at the same moment (also 409).
-     *
-     * <p>Trade-off: the HTTP call runs inside the transaction, so a DB connection is held for up
-     * to the read timeout (3 s). Acceptable for this project; task #9 adds the circuit breaker.
-     */
     @Transactional
     public Enrollment enroll(Long studentId, Long courseId, String paymentMethod) {
         if (enrollments.existsByStudentIdAndCourseIdAndStatusIn(studentId, courseId, EnrollmentStatus.OPEN)) {
@@ -84,7 +67,6 @@ public class EnrollmentService {
         return enrollments.findByStudentId(studentId, pageable);
     }
 
-    /** One SELECT for the page and one COUNT, whatever the page size. */
     @Transactional(readOnly = true)
     public Page<Enrollment> search(EnrollmentSearchCriteria criteria, Pageable pageable) {
         Specification<Enrollment> filter = Specification.allOf(
@@ -97,7 +79,7 @@ public class EnrollmentService {
     public void cancel(Long enrollmentId, String reason) {
         Enrollment enrollment = load(enrollmentId);
         requireOwnerOrAdmin(enrollment, "Only the student of the enrollment or an admin can cancel it");
-        enrollment.cancel(reason); // managed entity: Hibernate writes the change at commit
+        enrollment.cancel(reason);
         events.publishEvent(EnrollmentEvents.cancelled(enrollment, CANCELLED_BY_USER));
         metrics.enrollmentCancelled(EnrollmentMetrics.CancelReason.USER);
     }
@@ -111,7 +93,6 @@ public class EnrollmentService {
         return enrollment;
     }
 
-    /** Oldest entry first. Loaded together with the enrollment in one query. */
     @Transactional(readOnly = true)
     public List<EnrollmentStatusHistory> history(Long enrollmentId) {
         Enrollment enrollment = enrollments.findWithHistoryById(enrollmentId)
@@ -119,8 +100,6 @@ public class EnrollmentService {
         requireOwnerOrAdmin(enrollment, "Only the student of the enrollment or an admin can see its history");
         return enrollment.getHistory();
     }
-
-    // ---- helpers --------------------------------------------------------------------
 
     private Enrollment load(Long enrollmentId) {
         return enrollments.findById(enrollmentId)
