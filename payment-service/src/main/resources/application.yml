@@ -9,7 +9,27 @@ spring:
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: validate   # tables are created only by Flyway (db/migration)
+      ddl-auto: validate
+  kafka:
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+    consumer:
+      group-id: payment-service
+      auto-offset-reset: earliest
+      key-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.key.delegate.class: org.apache.kafka.common.serialization.StringDeserializer
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.trusted.packages: kz.onlinecourses.common.events
+
+security:
+  jwt:
+    secret: ${JWT_SECRET}
+
+logging:
+  pattern:
+    level: "%5p [%X{correlationId:-}]"
 
 management:
   endpoints:
@@ -20,3 +40,23 @@ management:
     health:
       probes:
         enabled: true
+      show-components: always
+      group:
+        liveness:
+          include: livenessState,ping
+        readiness:
+          include: readinessState,db,kafka
+  health:
+    kafka:
+      timeout: 3s
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        "[http.server.requests]": true
+
+payment:
+  simulation:
+    max-amount: ${PAYMENT_MAX_AMOUNT:500000}
+    declined-methods: DECLINED_CARD
