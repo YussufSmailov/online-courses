@@ -32,7 +32,7 @@ docker compose exec payment-service curl -s localhost:8084/actuator/prometheus |
 |---|---|---|
 | `up{job="online-courses"}` | Prometheus | 1 = target answered the last scrape |
 | `http_server_requests_seconds_count` | all | requests by `uri`, `method`, `status` |
-| `enrollments_created_total` | enrollment | enrollments created |
+| `enrollments_requested_total` | enrollment | enrollments created |
 | `enrollments_cancelled_total{reason}` | enrollment | `user`, `seat_rejected`, `payment_failed` |
 | `resilience4j_circuitbreaker_state{name="courseService"}` | enrollment | 1 on the current state (`closed`, `open`, `half_open`) |
 | `payments_succeeded_total`, `payments_failed_total` | payment | results of the payment step |

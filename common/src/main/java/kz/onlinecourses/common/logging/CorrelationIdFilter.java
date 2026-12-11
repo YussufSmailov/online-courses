@@ -12,6 +12,8 @@ import java.util.Enumeration;
 import java.util.List;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -20,7 +22,11 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
     public static final String HEADER = "X-Correlation-Id";
     public static final String MDC_KEY = "correlationId";
 
+    private static final Logger log = LoggerFactory.getLogger(CorrelationIdFilter.class);
+
     private static final Pattern SAFE_ID = Pattern.compile("[A-Za-z0-9._-]{1,64}");
+
+    private static final String ACTUATOR_PATH = "/actuator";
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
@@ -28,11 +34,21 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
         String correlationId = resolve(request.getHeader(HEADER));
         MDC.put(MDC_KEY, correlationId);
         response.setHeader(HEADER, correlationId);
+        long startNanos = System.nanoTime();
         try {
             chain.doFilter(new CorrelationIdRequest(request, correlationId), response);
         } finally {
+            if (!isActuator(request)) {
+                long millis = (System.nanoTime() - startNanos) / 1_000_000;
+                log.info("{} {} -> {} ({} ms)", request.getMethod(), request.getRequestURI(), response.getStatus(), millis);
+            }
             MDC.remove(MDC_KEY);
         }
+    }
+
+    private static boolean isActuator(HttpServletRequest request) {
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        return path.equals(ACTUATOR_PATH) || path.startsWith(ACTUATOR_PATH + "/");
     }
 
     static String resolve(String incoming) {

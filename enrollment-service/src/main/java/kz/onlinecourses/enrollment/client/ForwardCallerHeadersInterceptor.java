@@ -1,7 +1,7 @@
 package kz.onlinecourses.enrollment.client;
 
 import java.io.IOException;
-import kz.onlinecourses.enrollment.web.CorrelationIdFilter;
+import kz.onlinecourses.common.logging.CorrelationIdFilter;
 import org.slf4j.MDC;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpRequest;

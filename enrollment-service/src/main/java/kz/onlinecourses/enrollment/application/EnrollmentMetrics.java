@@ -31,7 +31,7 @@ public class EnrollmentMetrics {
     private final Map<CancelReason, Counter> cancelled = new EnumMap<>(CancelReason.class);
 
     public EnrollmentMetrics(MeterRegistry registry) {
-        created = Counter.builder("enrollments.created")
+        created = Counter.builder("enrollments.requested")
                 .description("Enrollments created")
                 .register(registry);
         for (CancelReason reason : CancelReason.values()) {
