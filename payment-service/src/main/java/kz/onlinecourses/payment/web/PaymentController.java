@@ -4,12 +4,14 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
+import java.util.List;
 import kz.onlinecourses.common.security.CurrentUser;
 import kz.onlinecourses.payment.application.PaymentService;
 import kz.onlinecourses.payment.domain.PaymentStatus;
 import kz.onlinecourses.payment.mapper.PaymentMapper;
 import kz.onlinecourses.payment.web.dto.PageResponse;
 import kz.onlinecourses.payment.web.dto.PaymentResponse;
+import kz.onlinecourses.payment.web.dto.PaymentStatusHistoryResponse;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -40,6 +42,11 @@ public class PaymentController {
     @GetMapping("/{id}")
     public PaymentResponse get(@PathVariable @Positive Long id) {
         return mapper.toResponse(paymentService.get(id));
+    }
+
+    @GetMapping("/{id}/history")
+    public List<PaymentStatusHistoryResponse> history(@PathVariable @Positive Long id) {
+        return mapper.toHistoryResponses(paymentService.history(id));
     }
 
     @GetMapping("/enrollment/{enrollmentId}")

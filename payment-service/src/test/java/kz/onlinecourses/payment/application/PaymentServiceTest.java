@@ -23,6 +23,7 @@ import kz.onlinecourses.common.security.CurrentUser;
 import kz.onlinecourses.payment.domain.Payment;
 import kz.onlinecourses.payment.domain.PaymentSimulator;
 import kz.onlinecourses.payment.domain.PaymentStatus;
+import kz.onlinecourses.payment.domain.PaymentStatusHistory;
 import kz.onlinecourses.payment.persistence.PaymentRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -170,5 +171,32 @@ class PaymentServiceTest {
         assertThatThrownBy(() -> service.getByEnrollment(ENROLLMENT_ID))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessageContaining("enrollment " + ENROLLMENT_ID);
+    }
+
+    @Test
+    void ownerSeesTheHistory() {
+        Payment stored = Payment.failed(ENROLLMENT_ID, STUDENT_ID, BigDecimal.TEN, "CARD", "Card declined");
+        when(payments.findWithHistoryById(7L)).thenReturn(Optional.of(stored));
+        when(currentUser.isOwnerOrAdmin(STUDENT_ID)).thenReturn(true);
+
+        assertThat(service.history(7L)).extracting(PaymentStatusHistory::getStatus)
+                .containsExactly(PaymentStatus.PENDING, PaymentStatus.FAILED);
+    }
+
+    @Test
+    void otherStudentCannotSeeTheHistory() {
+        when(payments.findWithHistoryById(7L)).thenReturn(Optional.of(
+                Payment.succeeded(ENROLLMENT_ID, STUDENT_ID, BigDecimal.TEN, "CARD")));
+        when(currentUser.isOwnerOrAdmin(STUDENT_ID)).thenReturn(false);
+
+        assertThatThrownBy(() -> service.history(7L)).isInstanceOf(ForbiddenOperationException.class);
+    }
+
+    @Test
+    void historyOfUnknownPaymentIs404() {
+        when(payments.findWithHistoryById(7L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.history(7L)).isInstanceOf(NotFoundException.class);
+        verifyNoInteractions(currentUser);
     }
 }

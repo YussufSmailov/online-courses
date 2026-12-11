@@ -14,6 +14,7 @@ Errors are `application/problem+json` (ProblemDetail from `common`).
 | Method | Path | Who may call | Success | Errors |
 |--------|------|--------------|---------|--------|
 | GET | `/payments/{id}` | the student who paid or ADMIN | 200 | 401, 403, 404 |
+| GET | `/payments/{id}/history` | the student who paid or ADMIN | 200 list of status changes, oldest first (`PENDING` → `SUCCEEDED` / `FAILED`, with reason) | 401, 403, 404 |
 | GET | `/payments/enrollment/{enrollmentId}` | the student who paid or ADMIN | 200 the payment of that enrollment | 401, 403, 404 no payment |
 | GET | `/payments/my?page=&size=` | STUDENT | 200 page of the caller's payments, newest first | 400, 401, 403 |
 | GET | `/payments?status=&page=&size=` | ADMIN | 200 page, `status` = `SUCCEEDED` / `FAILED`, optional | 400, 401, 403 |
@@ -30,6 +31,14 @@ Rules:
   404 before 403. Roles are `@PreAuthorize` on the controllers.
 - The public check shows no student id and no enrollment id: anyone can call it.
 - Lists: one `SELECT` + one `COUNT` (no associations, so no N+1), `size` 1..100.
+
+## Data model
+
+`Payment` 1 → * `PaymentStatusHistory` (`@OneToMany(mappedBy, cascade = ALL, orphanRemoval)` / `@ManyToOne(LAZY)`).
+A payment is created `PENDING` and moved once to `SUCCEEDED` (`succeed()`) or `FAILED` (`fail(reason)`); every change
+adds a history row inside the domain method, any other transition is refused (409). History is read with
+`@EntityGraph` (one SELECT with a JOIN, no N+1). Migration `V3__payment_status_history.sql` adds the table and the
+history of the seed payments.
 
 ## Payment simulation
 

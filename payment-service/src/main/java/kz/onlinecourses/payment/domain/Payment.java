@@ -1,5 +1,6 @@
 package kz.onlinecourses.payment.domain;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -7,12 +8,18 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import kz.onlinecourses.common.error.BusinessRuleException;
 
 @Entity
 @Table(name = "payments")
@@ -43,28 +50,60 @@ public class Payment {
     private String method;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20, updatable = false)
+    @Column(nullable = false, length = 20)
     private PaymentStatus status;
 
-    @Column(name = "failure_reason", length = MAX_REASON_LENGTH, updatable = false)
+    @Column(name = "failure_reason", length = MAX_REASON_LENGTH)
     private String failureReason;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-    protected Payment() {
+    @OneToMany(mappedBy = "payment", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("changedAt ASC, id ASC")
+    private List<PaymentStatusHistory> history = new ArrayList<>();
 
+    protected Payment() {
+    }
+
+    public static Payment request(Long enrollmentId, Long studentId, BigDecimal amount, String method) {
+        Objects.requireNonNull(amount, "amount");
+        if (amount.signum() < 0) {
+            throw new IllegalArgumentException("amount must not be negative");
+        }
+        Payment payment = new Payment();
+        payment.enrollmentId = Objects.requireNonNull(enrollmentId, "enrollmentId");
+        payment.studentId = Objects.requireNonNull(studentId, "studentId");
+        payment.amount = amount.setScale(2, RoundingMode.HALF_UP);
+        payment.currency = CURRENCY;
+        payment.method = normalizeMethod(method);
+        payment.createdAt = Instant.now();
+        payment.status = PaymentStatus.PENDING;
+        payment.record(PaymentStatus.PENDING, null);
+        return payment;
     }
 
     public static Payment succeeded(Long enrollmentId, Long studentId, BigDecimal amount, String method) {
-        return create(enrollmentId, studentId, amount, method, PaymentStatus.SUCCEEDED, null);
+        Payment payment = request(enrollmentId, studentId, amount, method);
+        payment.succeed();
+        return payment;
     }
 
     public static Payment failed(Long enrollmentId, Long studentId, BigDecimal amount, String method, String reason) {
+        Payment payment = request(enrollmentId, studentId, amount, method);
+        payment.fail(reason);
+        return payment;
+    }
+
+    public void succeed() {
+        moveTo(PaymentStatus.SUCCEEDED, null);
+    }
+
+    public void fail(String reason) {
         if (reason == null || reason.isBlank()) {
             throw new IllegalArgumentException("A failed payment needs a reason");
         }
-        return create(enrollmentId, studentId, amount, method, PaymentStatus.FAILED, shorten(reason.trim()));
+        moveTo(PaymentStatus.FAILED, shorten(reason.trim()));
     }
 
     public static String normalizeMethod(String method) {
@@ -78,22 +117,18 @@ public class Payment {
         return normalized;
     }
 
-    private static Payment create(Long enrollmentId, Long studentId, BigDecimal amount, String method,
-                                  PaymentStatus status, String failureReason) {
-        Objects.requireNonNull(amount, "amount");
-        if (amount.signum() < 0) {
-            throw new IllegalArgumentException("amount must not be negative");
+    private void moveTo(PaymentStatus target, String reason) {
+        if (status != PaymentStatus.PENDING) {
+            throw new BusinessRuleException("Payment " + (id != null ? id + " " : "")
+                    + "cannot move from " + status + " to " + target);
         }
-        Payment payment = new Payment();
-        payment.enrollmentId = Objects.requireNonNull(enrollmentId, "enrollmentId");
-        payment.studentId = Objects.requireNonNull(studentId, "studentId");
-        payment.amount = amount.setScale(2, RoundingMode.HALF_UP);
-        payment.currency = CURRENCY;
-        payment.method = normalizeMethod(method);
-        payment.status = status;
-        payment.failureReason = failureReason;
-        payment.createdAt = Instant.now();
-        return payment;
+        status = target;
+        failureReason = reason;
+        record(target, reason);
+    }
+
+    private void record(PaymentStatus newStatus, String reason) {
+        history.add(new PaymentStatusHistory(this, newStatus, Instant.now(), reason));
     }
 
     private static String shorten(String reason) {
@@ -142,5 +177,9 @@ public class Payment {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public List<PaymentStatusHistory> getHistory() {
+        return Collections.unmodifiableList(history);
     }
 }

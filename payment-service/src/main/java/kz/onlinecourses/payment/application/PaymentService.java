@@ -1,5 +1,6 @@
 package kz.onlinecourses.payment.application;
 
+import java.util.List;
 import java.util.Optional;
 import kz.onlinecourses.common.error.ForbiddenOperationException;
 import kz.onlinecourses.common.error.NotFoundException;
@@ -9,6 +10,7 @@ import kz.onlinecourses.payment.domain.Payment;
 import kz.onlinecourses.payment.domain.PaymentDecision;
 import kz.onlinecourses.payment.domain.PaymentSimulator;
 import kz.onlinecourses.payment.domain.PaymentStatus;
+import kz.onlinecourses.payment.domain.PaymentStatusHistory;
 import kz.onlinecourses.payment.persistence.PaymentRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -81,6 +83,14 @@ public class PaymentService {
                 .orElseThrow(() -> new NotFoundException("No payment for enrollment " + enrollmentId));
         requireOwnerOrAdmin(payment.getStudentId(), "Only the student who paid or an admin can see this payment");
         return payment;
+    }
+
+    @Transactional(readOnly = true)
+    public List<PaymentStatusHistory> history(Long paymentId) {
+        Payment payment = payments.findWithHistoryById(paymentId)
+                .orElseThrow(() -> NotFoundException.of("Payment", paymentId));
+        requireOwnerOrAdmin(payment.getStudentId(), "Only the student who paid or an admin can see this payment");
+        return payment.getHistory();
     }
 
     @Transactional(readOnly = true)

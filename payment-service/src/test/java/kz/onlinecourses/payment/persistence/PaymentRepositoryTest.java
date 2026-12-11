@@ -2,12 +2,14 @@ package kz.onlinecourses.payment.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import kz.onlinecourses.payment.domain.Certificate;
 import kz.onlinecourses.payment.domain.Payment;
 import kz.onlinecourses.payment.domain.PaymentStatus;
+import kz.onlinecourses.payment.domain.PaymentStatusHistory;
 import kz.onlinecourses.payment.support.PostgresContainerConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -65,5 +67,25 @@ class PaymentRepositoryTest {
 
         assertThat(payments.findByStatus(PaymentStatus.FAILED, PageRequest.of(0, 10)).getContent())
                 .extracting(Payment::getEnrollmentId).containsExactly(1002L);
+    }
+
+    @Test
+    void seedPaymentsHaveTheirHistory() {
+        Payment seeded = payments.findByEnrollmentId(3L).orElseThrow();
+
+        Payment withHistory = payments.findWithHistoryById(seeded.getId()).orElseThrow();
+
+        assertThat(withHistory.getHistory()).extracting(PaymentStatusHistory::getStatus)
+                .containsExactly(PaymentStatus.PENDING, PaymentStatus.SUCCEEDED);
+    }
+
+    @Test
+    void historyIsSavedTogetherWithThePayment() {
+        Payment saved = payments.saveAndFlush(Payment.failed(1003L, 7L, BigDecimal.TEN, "DECLINED_CARD", "Card declined"));
+
+        Payment loaded = payments.findWithHistoryById(saved.getId()).orElseThrow();
+
+        assertThat(loaded.getHistory()).extracting(PaymentStatusHistory::getStatus, PaymentStatusHistory::getReason)
+                .containsExactly(tuple(PaymentStatus.PENDING, null), tuple(PaymentStatus.FAILED, "Card declined"));
     }
 }
