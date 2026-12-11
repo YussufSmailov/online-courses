@@ -22,7 +22,7 @@ class EnrollmentMetricsTest {
     }
 
     private double created() {
-        return registry.get("enrollments.created").counter().count();
+        return registry.get("enrollments.requested").counter().count();
     }
 
     private double cancelled(String reason) {

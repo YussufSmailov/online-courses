@@ -9,9 +9,9 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import kz.onlinecourses.common.error.NotFoundException;
+import kz.onlinecourses.common.logging.CorrelationIdFilter;
 import kz.onlinecourses.enrollment.application.CourseSnapshot;
 import kz.onlinecourses.enrollment.domain.Money;
-import kz.onlinecourses.enrollment.web.CorrelationIdFilter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

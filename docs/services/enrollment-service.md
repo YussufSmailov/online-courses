@@ -97,7 +97,7 @@ The active handler is written to the log at startup: `Enrollment flow: payment s
 - `X-Correlation-Id`: taken from the request (or generated), returned in the response, put into every log line
   (`logging.pattern.level: "%5p [%X{correlationId:-}]"`) and forwarded to course-service.
 - `/actuator/prometheus`:
-  - `enrollments_created_total`
+  - `enrollments_requested_total`
   - `enrollments_cancelled_total{reason="user|seat_rejected|payment_failed"}` (a fixed category, never the free text)
   - `resilience4j_circuitbreaker_state{name="courseService", ...}`
 - `/actuator/health/readiness` includes `readinessState` and `db`.
