@@ -13,7 +13,7 @@ users. Built as four Spring Boot microservices behind one API gateway:
 
 Each service has its own PostgreSQL database. Services exchange events through Kafka (`enrollment-events`,
 `course-events`, `payment-events`, each with a `.DLT` dead-letter topic); the only synchronous call is
-enrollment → course. Prometheus collects metrics from every service.
+enrollment → course. Prometheus collects metrics from every service; Grafana shows them on one dashboard.
 enrollment-service coordinates the saga: it keeps the saga state and decides the next step, but talks to other
 services only through Kafka events (no direct calls), except the synchronous course lookup.
 
@@ -49,11 +49,11 @@ docker compose ps
 ```
 
 All containers (`postgres`, `kafka`, `identity-service`, `course-service`, `enrollment-service`, `payment-service`,
-`gateway`, `prometheus`) must show `healthy`. The gateway waits until identity-service, course-service and enrollment-service are healthy.
+`gateway`, `prometheus`, `grafana`) must show `healthy`. The gateway waits until identity-service, course-service and enrollment-service are healthy.
 
 **Port already in use.** PostgreSQL is published on host port `15432` (`POSTGRES_HOST_PORT` in `.env`), so a local
 PostgreSQL on 5432 does not get in the way. If 15432 is also taken, set another free port in `.env` and run
-`docker compose up` again. The other host ports are 8080 (gateway), 9090 (Prometheus) and 29092 (Kafka).
+`docker compose up` again. The other host ports are 8080 (gateway), 9090 (Prometheus), 3001 (Grafana) and 29092 (Kafka).
 
 Stop: `docker compose down`. Start again from empty databases (seed data restored): `docker compose down -v`.
 
@@ -64,6 +64,7 @@ Stop: `docker compose down`. Start again from empty databases (seed data restore
 | API gateway (every API call) | http://localhost:8080 |
 | Swagger UI (all four services, pick one at the top right) | http://localhost:8080/swagger-ui.html |
 | Prometheus | http://localhost:9090 (Status → Targets: 5/5 UP) |
+| Grafana | http://localhost:3001: dashboard **Online Courses** opens without login; admin login `admin` with `GRAFANA_ADMIN_PASSWORD` from `.env` |
 
 The four services are **not published** to the host: every request goes through the gateway on port 8080, which
 checks the JWT and routes by path (`/api/v1/auth/**` and `/api/v1/users/**` → identity, `/api/v1/courses/**` → course,
@@ -115,11 +116,14 @@ Set `PAYMENT_STEP_ENABLED=true` in `.env` before `docker compose up` to show ste
 4. **Failure path and compensation.** Enroll with `DECLINED_CARD` → `CANCELLED` with reason `Payment failed`,
    payment `FAILED` (history `PENDING -> FAILED`), the seat of course 3 is released. Postman folder 3.
    Full course: two students enroll in course 2, the second one is `CANCELLED` with `Seat rejected`. Postman folder 4.
-5. **Business metric in Prometheus.** http://localhost:9090, query `enrollments_requested_total`,
-   `enrollments_cancelled_total` or `payments_failed_total`. Postman folder 6.
+5. **Business metric in Prometheus or Grafana.** http://localhost:9090, query `enrollments_requested_total`,
+   `enrollments_cancelled_total` or `payments_failed_total`. Postman folder 6. Or Grafana http://localhost:3001:
+   the **Business** row of the dashboard shows the same numbers, updated every 5 s.
 6. **Circuit breaker.** `docker compose stop course-service`; `POST /api/v1/enrollments` → 503
    `Course catalog unavailable`, after 5 failures the circuit opens and 503 comes at once.
    `docker compose start course-service`, wait about 15 s, enroll again → 201. Postman folder 5 (run by hand).
+   On the Grafana dashboard (row **Resilience**) the circuit breaker panel turns from `closed` (green) to `open` (red),
+   then `half_open` (yellow); it is `closed` again after 3 successful trial calls.
 7. **Malformed event → dead-letter topic.** Send a message that is not JSON to `course-events`:
 
    ```bash
@@ -172,6 +176,7 @@ push to `main` (`.github/workflows/ci.yml`).
 ├── enrollment-service/       enrollments and the saga coordinator
 ├── payment-service/          simulated payments and certificates
 ├── infra/
+│   ├── grafana/              Grafana datasource and dashboard provisioning, dashboard JSON
 │   ├── postgres/             init script: one database and user per service
 │   └── prometheus/           prometheus.yml (scrape config) and observability notes
 ├── docs/
@@ -181,7 +186,7 @@ push to `main` (`.github/workflows/ci.yml`).
 │   └── services/             one page per service: endpoints, rules, configuration
 ├── http/                     Postman collection and environment, IntelliJ .http requests
 ├── .github/workflows/        CI: mvn verify on every pull request and push to main
-├── docker-compose.yml        the whole system: PostgreSQL, Kafka, 4 services, gateway, Prometheus
+├── docker-compose.yml        the whole system: PostgreSQL, Kafka, 4 services, gateway, Prometheus, Grafana
 ├── .env.example              environment variables to copy into .env
 ├── TEAM.md                   members, roles, owned service and area
 └── README.md                 this file
@@ -199,4 +204,4 @@ push to `main` (`.github/workflows/ci.yml`).
   - [ADR 0004: Enrollment saga over Kafka, coordinated by enrollment-service](docs/adr/0004-enrollment-saga-over-kafka.md)
 - Services: [identity-service](docs/services/identity-service.md), [course-service](docs/services/course-service.md),
   [enrollment-service](docs/services/enrollment-service.md), [payment-service](docs/services/payment-service.md)
-- [infra/prometheus/README.md](infra/prometheus/README.md): metrics, health groups, log format
+- [infra/prometheus/README.md](infra/prometheus/README.md): metrics, Grafana dashboard, health groups, log format
