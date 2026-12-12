@@ -53,6 +53,26 @@ Counters only grow and start at 0 after a restart; use `rate()` / `increase()` f
 Tags hold a few fixed values only (an outcome, a reason category), never ids or free text: every new value is a new
 time series.
 
+## Grafana
+
+http://localhost:3001 opens the dashboard **Online Courses** without login (anonymous Viewer); admin login is `admin`
+with `GRAFANA_ADMIN_PASSWORD` from `.env`. Grafana only reads Prometheus; no service depends on it.
+
+| Row | Panels |
+|---|---|
+| Business | Enrollments requested, Payments failed, Certificates issued, Services up (green at 5/5), Enrollments per minute, Cancellations by reason |
+| Resilience | Circuit breaker courseService: current state (`closed` green, `half_open` yellow, `open` red); Circuit breaker history: state over time |
+| HTTP | Requests per second by service, 4xx / 5xx by service, Average response time by service (`_sum / _count`: histograms exist only in payment-service) |
+| JVM | Heap used by service |
+
+Refresh 5 s, last 15 minutes. Files, loaded at start-up (provisioning):
+
+- `infra/grafana/provisioning/datasources/prometheus.yml`: datasource `Prometheus`, uid `prometheus`, `http://prometheus:9090`;
+- `infra/grafana/provisioning/dashboards/dashboards.yml`: loads every JSON from `/var/lib/grafana/dashboards`;
+- `infra/grafana/dashboards/online-courses.json`: the dashboard (uid `online-courses`), also the home dashboard.
+
+The dashboard cannot be saved from the UI: change the JSON file, Grafana reads it again within 10 s.
+
 ## Health
 
 | Endpoint | Question | Contains | Used by |

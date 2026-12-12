@@ -47,9 +47,10 @@ flowchart LR
     prometheus -.-> course
     prometheus -.-> enrollment
     prometheus -.-> payment
+    grafana[Grafana :3001] -->|PromQL queries| prometheus
 ```
 
-- Only the gateway (8080) and Prometheus (9090) are published to the host for clients. The four services have no
+- Only the gateway (8080), Prometheus (9090) and Grafana (3001) are published to the host for clients. The four services have no
   `ports:` in `docker-compose.yml` and are reachable only through the gateway.
   PostgreSQL (`POSTGRES_HOST_PORT`, default 15432) and Kafka (29092) are published only for running a service
   from the IDE (`dev` profile).
